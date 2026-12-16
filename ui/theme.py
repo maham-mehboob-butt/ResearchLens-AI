@@ -8,7 +8,7 @@ def apply_theme() -> None:
     - Crisp Plus Jakarta Sans & JetBrains Mono typography
     - Full inline top navbar on desktop (> 768px) + Reset button + Sign in/out
     - Compact single-row navbar on mobile (<= 768px) with Brand + Menu popover + Sign in/out
-    - Non-blocking transparent Streamlit header so top navbar buttons are always clickable
+    - Clean distraction-free inputs (hides Streamlit's 'Press Enter to submit form' hint)
     """
     st.markdown(
         """
@@ -44,22 +44,23 @@ def apply_theme() -> None:
             background: transparent !important;
         }
 
-        /* Make default Streamlit top header transparent and non-blocking on mobile & desktop */
-        header[data-testid="stHeader"] {
-            background: transparent !important;
-            pointer-events: none !important;
+        /* Completely hide default Streamlit top toolbar so icons never clip half-way */
+        header[data-testid="stHeader"],
+        [data-testid="stToolbar"],
+        [data-testid="stDecoration"] {
+            display: none !important;
             height: 0 !important;
-            min-height: 0 !important;
-        }
-
-        header[data-testid="stHeader"] * {
-            pointer-events: auto !important;
         }
 
         /* Hide default Streamlit sidebar completely (navigation lives in top bar) */
         section[data-testid="stSidebar"],
         button[data-testid="stExpandSidebarButton"],
         [data-testid="collapsedControl"] {
+            display: none !important;
+        }
+
+        /* Hide Streamlit's 'Press Enter to submit form' hint inside inputs */
+        [data-testid="InputInstructions"] {
             display: none !important;
         }
 
