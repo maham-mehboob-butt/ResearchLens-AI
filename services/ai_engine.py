@@ -9,6 +9,7 @@ import re
 import time
 from datetime import datetime, timezone
 from typing import Any
+import streamlit as st
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -29,13 +30,24 @@ class AIEngineError(Exception):
 
 
 def _get_client() -> genai.Client:
-    """Initializes the Google GenAI client using GEMINI_API_KEY from environment."""
+    """Initializes the Google GenAI client using st.secrets (Cloud) or .env (local)."""
     load_dotenv(override=True)
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    api_key = ""
+    try:
+        if "GEMINI_API_KEY" in st.secrets:
+            api_key = str(st.secrets["GEMINI_API_KEY"])
+    except Exception:
+        pass
+
+    if not api_key:
+        api_key = os.getenv("GEMINI_API_KEY", "")
+
+    api_key = api_key.strip().strip('"').strip("'")
+
     if not api_key:
         raise AIEngineError(
-            "GEMINI_API_KEY is not configured. Please add your valid key to the .env file "
-            "and restart or retry."
+            "GEMINI_API_KEY is not configured. Add it in Streamlit Cloud → Settings → Secrets "
+            "or in your local .env file."
         )
     return genai.Client(api_key=api_key)
 
@@ -108,7 +120,6 @@ def _generate_structured_json(
         except Exception as exc:
             last_error = exc
             err_msg = str(exc).lower()
-            # Fail over to the next available model on 404, 503 high demand, or 429 quota spikes
             retryable_tokens = (
                 "not found",
                 "404",
