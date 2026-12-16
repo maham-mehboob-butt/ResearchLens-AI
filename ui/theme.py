@@ -5,7 +5,7 @@ def apply_theme() -> None:
     """
     Injects the LaunchVault-inspired obsidian-black + emerald SaaS design system:
     - Pure pitch-black canvas (#050505) with subtle dot-grid glow
-    - Full inline horizontal top navbar on Desktop (> 768px)
+    - Full inline horizontal top navbar on Desktop (> 768px) — no redundant Menu button
     - Compact single-row mobile top bar (Logo + Menu + Sign in) on Phones (<= 768px)
     - Hairline dark-slate cards (#0C0F0E) with smooth hover elevation
     """
@@ -190,9 +190,10 @@ def apply_theme() -> None:
             white-space: nowrap !important;
         }
 
-        /* Desktop (> 768px): Hide the mobile-only Menu popover column (col 7) */
+        /* Desktop (> 768px): Hide the mobile-only Menu popover column (7th stColumn) */
         @media (min-width: 769px) {
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(7) {
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(7),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(7) {
                 display: none !important;
             }
         }
@@ -220,17 +221,25 @@ def apply_theme() -> None:
             }
 
             /* Hide desktop nav columns 2, 3, 4, 5, 6 on mobile */
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(2),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(3),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(4),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(5),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(6) {
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(3),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(4),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(5),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(6),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(2),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(3),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(4),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(5),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(6) {
                 display: none !important;
             }
 
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(1),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(7),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(8) {
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(1),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(7),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(8),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(1),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(7),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(8) {
                 width: auto !important;
                 flex: 0 1 auto !important;
                 min-width: 0 !important;
