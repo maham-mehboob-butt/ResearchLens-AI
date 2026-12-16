@@ -14,7 +14,7 @@ Transform scholarly PDFs into structured research intelligence, evidence-grounde
 [![Google Gemini](https://img.shields.io/badge/AI-Google%20Gemini-8E75B2?style=for-the-badge)](https://ai.google.dev/)
 [![PDF Processing](https://img.shields.io/badge/PDF-PyMuPDF-3776AB?style=for-the-badge)](https://pymupdf.readthedocs.io/)
 
-[**Live Application**]([https://researchlens-scholar.streamlit.app/](https://researchlensai-scholar.streamlit.app/)) · [**GitHub Repository**](https://github.com/maham-mehboob-butt/ResearchLens-AI)
+[**Live Application**]([https://researchlensai-scholar.streamlit.app/) · [**GitHub Repository**](https://github.com/maham-mehboob-butt/ResearchLens-AI)
 
 </div>
 
