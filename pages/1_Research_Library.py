@@ -45,11 +45,11 @@ if "library_uploader_key" not in st.session_state:
 # ==================================================
 
 page_header(
-    eyebrow="MODULE 01 // LITERATURE REPOSITORY",
+    eyebrow="MODULE 01 // RESEARCH LIBRARY",
     title="Research Library",
     description=(
-        "Ingest scholarly PDFs, verify page-indexed text extraction, and curate your "
-        "persistent academic literature collection."
+        "Your starting point for understanding academic research. Upload and organize scholarly "
+        "papers, explore their contents and prepare them for AI-powered analysis."
     ),
     banner_variant="library",
 )
@@ -64,11 +64,11 @@ synthesized_count = sum(1 for p in papers if p.get("id") in analyses)
 
 c1, c2, c3, c4 = st.columns(4, gap="medium")
 with c1:
-    metric_card("TOTAL DOCUMENTS", f"{total_papers}", "Indexed in repository", "#10B981")
+    metric_card("TOTAL DOCUMENTS", f"{total_papers}", "Papers saved in your library", "#10B981")
 with c2:
-    metric_card("SYNTHESIZED", f"{synthesized_count}", "AI intelligence extracted", "#C5A059")
+    metric_card("SYNTHESIZED", f"{synthesized_count}", "Analyzed with AI insights", "#C5A059")
 with c3:
-    metric_card("AWAITING ANALYSIS", f"{total_papers - synthesized_count}", "Ready for deep extraction", "#84A98C")
+    metric_card("AWAITING ANALYSIS", f"{total_papers - synthesized_count}", "Ready for Paper Intelligence", "#84A98C")
 with c4:
     metric_card("INDEXED PAGES", f"{total_pages:,}", f"{total_words:,} searchable words", "#10B981")
 
@@ -79,8 +79,8 @@ with c4:
 
 section_header(
     "01",
-    "Ingest Scholarly Publications",
-    "Upload text-searchable PDF manuscripts, conference proceedings, or preprints.",
+    "Upload Your Research Papers",
+    "Add academic PDFs, journal articles, conference papers or research publications to your personal research workspace.",
 )
 
 uploaded_files = st.file_uploader(
@@ -142,16 +142,16 @@ if "last_upload_notice" in st.session_state:
 
 section_header(
     "02",
-    "Curated Literature Collection",
-    "Search across titles, authors, and full-text content or launch paper synthesis.",
+    "Your Research Collection",
+    "Find your papers, explore their content and open them for deeper AI-powered analysis.",
 )
 
 if not papers:
     empty_state(
         title="Your Research Library is Empty",
         description=(
-            "Upload one or more academic PDFs above to automatically parse page references, "
-            "word counts, and full-text corpora."
+            "Your research workspace is ready. Upload your first academic paper to extract its "
+            "content, explore its pages and begin understanding the research behind it."
         ),
         icon_name="library",
     )
