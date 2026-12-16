@@ -189,11 +189,11 @@ def apply_theme() -> None:
             font-weight: 600 !important;
             white-space: nowrap !important;
         }
-
-        /* Desktop (> 768px): Hide the mobile-only Menu popover column (7th stColumn) */
+        /* Desktop (> 768px): Hide the mobile-only Menu popover completely */
         @media (min-width: 769px) {
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(7),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(7) {
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type div[data-testid="stPopover"],
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stColumn"]:has(div[data-testid="stPopover"]),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="column"]:has(div[data-testid="stPopover"]) {
                 display: none !important;
             }
         }
