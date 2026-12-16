@@ -166,34 +166,67 @@ def _truncate_corpus_text(text: str, max_chars: int = 85000) -> str:
 def analyze_single_paper(paper: dict[str, Any]) -> dict[str, Any]:
     """
     Performs deep academic intelligence extraction on a single paper.
-    Returns structured JSON with research questions, methodology, findings,
-    limitations, key concepts, and page-referenced verbatim evidence.
+    Returns structured JSON with existing scholarly extraction fields PLUS an additive,
+    student-friendly educational interpretation layer grounded strictly in the source text.
     """
     client = _get_client()
     bounded_text = _truncate_corpus_text(paper.get("full_text", ""), max_chars=90000)
 
     prompt = f"""
-You are a senior academic research scientist analyzing a scholarly publication.
-Analyze the following page-indexed paper text rigorously. Do NOT invent facts or citations not grounded in the text.
+You are an academic research scientist and university educator analyzing a scholarly publication.
+Analyze the following page-indexed paper text rigorously.
+
+STRICT GROUNDING & CLASSIFICATION RULES:
+1. Do NOT invent facts, statistics, sample sizes, page numbers, or quotations not grounded in the provided text.
+2. Distinguish clearly between verbatim/source-grounded facts and your educational explanations written to help university students understand the paper.
+3. If specific methodological or empirical details are absent from the text, explicitly write "Not clearly reported in the manuscript" rather than guessing.
+4. METHODOLOGY CLASSIFICATION RULE: Do NOT classify a study as "Mixed-Methods" unless the manuscript explicitly demonstrates BOTH qualitative research components (e.g., interviews, focus groups, thematic/content analysis of open-ended text) AND quantitative research components (e.g., statistical analysis, numerical experiments, quantitative metrics). A quantitative survey analyzed using statistical techniques MUST be classified as "Quantitative", NOT "Mixed-Methods".
 
 Paper Title: {paper.get('title', paper.get('name'))}
 Authors: {paper.get('authors', 'Unspecified')}
 Total Pages: {paper.get('page_count', 0)}
 
-Return a valid JSON object matching this exact schema:
+Return a valid JSON object matching this exact schema (preserving all existing keys and adding the educational keys):
 {{
   "executive_summary": "A concise 3-4 sentence scholarly synthesis of the paper's core contribution.",
   "domain_tags": ["3 to 5 specific academic subfields or keywords"],
+  "student_guide": {{
+    "paper_in_simple_language": "Clear, accurate 3-4 sentence explanation of what this study did and found in accessible language for university students.",
+    "problem_being_addressed": "Plain-language explanation of the real-world or academic problem the authors set out to solve.",
+    "main_discovery": "Concise, student-friendly summary of the primary takeaway or result supported by the paper.",
+    "why_this_research_matters": "Why this study is meaningful for students, researchers, or practitioners in this field.",
+    "what_students_should_remember": "One memorable, high-level conceptual takeaway a student should retain after reading this paper."
+  }},
   "research_questions": [
     "Explicit or primary research question / hypothesis investigated"
   ],
+  "research_question_explanations": [
+    {{
+      "question": "The corresponding research question or hypothesis from research_questions",
+      "plain_explanation": "What this question is actually asking in clear, everyday academic language",
+      "why_it_matters": "Why answering this question is important to the overall study"
+    }}
+  ],
   "methodology": {{
-    "approach": "Qualitative / Quantitative / Mixed-Methods / Theoretical / Experimental",
+    "approach": "Qualitative | Quantitative | Mixed-Methods | Theoretical | Experimental",
     "design_details": "Detailed explanation of experimental setup, dataset, sample size, or analytical framework",
     "evaluation_metrics": ["List of metrics, statistical tests, or validation benchmarks used"]
   }},
+  "methodology_explanation": {{
+    "plain_explanation": "Student-friendly explanation of how the researchers conducted this study",
+    "why_researchers_used_it": "Why this research design fits the study's goals (or 'Not clearly reported in the manuscript' if unstated)",
+    "how_data_was_collected": "Clear summary of the data sources, participants, or corpus used (or 'Not clearly reported in the manuscript')",
+    "how_results_were_analyzed": "Clear summary of the analytical or statistical steps used to evaluate the data (or 'Not clearly reported in the manuscript')"
+  }},
   "key_findings": [
     "Major empirical or theoretical finding with concrete results"
+  ],
+  "findings_explained": [
+    {{
+      "finding": "The corresponding empirical or theoretical finding from key_findings",
+      "plain_explanation": "Clear translation of what this finding means without heavy statistical or domain jargon",
+      "practical_meaning": "What this result implies in practice or for future academic work (strictly grounded in the paper)"
+    }}
   ],
   "contributions": [
     "Novel scholarly, methodological, or practical contribution"
@@ -204,7 +237,9 @@ Return a valid JSON object matching this exact schema:
   "key_concepts": [
     {{
       "term": "Core theoretical construct or technical term",
-      "definition": "Concise context-specific explanation from the paper"
+      "definition": "Concise context-specific explanation from the paper",
+      "plain_explanation": "Accessible student-friendly explanation of the concept",
+      "study_example": "Concrete example of how this concept appears or is measured in this specific manuscript (or 'Not explicitly illustrated with a separate example in the manuscript')"
     }}
   ],
   "page_evidence": [
@@ -228,151 +263,116 @@ PAPER TEXT:
 """
 
     result = _generate_structured_json(client, prompt, temperature=0.2)
+    result = _normalize_single_paper_analysis(result, paper)
     result["analyzed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     result["paper_id"] = paper.get("id")
     return result
 
 
-def compare_papers(
-    selected_papers: list[dict[str, Any]],
-    analyses_map: dict[str, Any],
+def _normalize_single_paper_analysis(
+    raw_result: dict[str, Any],
+    paper: dict[str, Any],
 ) -> dict[str, Any]:
     """
-    Synthesizes a structured multi-paper comparative analysis across 2 or more studies.
+    Validates and normalizes both legacy and educational JSON fields so downstream UI
+    components always receive consistent types and safe defaults without mutating
+    or fabricating ungrounded claims.
     """
-    if len(selected_papers) < 2:
-        raise AIEngineError("Select at least 2 papers to run a Comparative Analysis.")
+    data = dict(raw_result or {})
 
-    client = _get_client()
+    # Ensure core legacy structures exist with safe default types
+    data.setdefault("executive_summary", "")
+    if not isinstance(data.get("domain_tags"), list):
+        data["domain_tags"] = []
+    if not isinstance(data.get("research_questions"), list):
+        data["research_questions"] = []
+    if not isinstance(data.get("methodology"), dict):
+        data["methodology"] = {
+            "approach": "Not clearly reported in the manuscript",
+            "design_details": "Not clearly reported in the manuscript",
+            "evaluation_metrics": [],
+        }
+    if not isinstance(data.get("key_findings"), list):
+        data["key_findings"] = []
+    if not isinstance(data.get("contributions"), list):
+        data["contributions"] = []
+    if not isinstance(data.get("limitations"), list):
+        data["limitations"] = []
+    if not isinstance(data.get("page_evidence"), list):
+        data["page_evidence"] = []
 
-    corpus_digest = []
-    for paper in selected_papers:
-        pid = paper["id"]
-        analysis = analyses_map.get(pid)
-        if analysis:
-            digest = {
-                "paper_id": pid,
-                "title": paper.get("title", paper.get("name")),
-                "authors": paper.get("authors"),
-                "page_count": paper.get("page_count"),
-                "summary": analysis.get("executive_summary"),
-                "research_questions": analysis.get("research_questions"),
-                "methodology": analysis.get("methodology"),
-                "key_findings": analysis.get("key_findings"),
-                "limitations": analysis.get("limitations"),
-                "rigor_scores": analysis.get("rigor_scores"),
-            }
-        else:
-            digest = {
-                "paper_id": pid,
-                "title": paper.get("title", paper.get("name")),
-                "authors": paper.get("authors"),
-                "page_count": paper.get("page_count"),
-                "excerpt": _truncate_corpus_text(paper.get("full_text", ""), max_chars=18000),
-            }
-        corpus_digest.append(digest)
+    # Normalize additive student_guide
+    sg = data.get("student_guide")
+    if not isinstance(sg, dict):
+        sg = {}
+    data["student_guide"] = {
+        "paper_in_simple_language": str(sg.get("paper_in_simple_language") or ""),
+        "problem_being_addressed": str(sg.get("problem_being_addressed") or ""),
+        "main_discovery": str(sg.get("main_discovery") or ""),
+        "why_this_research_matters": str(sg.get("why_this_research_matters") or ""),
+        "what_students_should_remember": str(sg.get("what_students_should_remember") or ""),
+    }
 
-    prompt = f"""
-You are a senior academic peer reviewer conducting a cross-study comparative synthesis.
-Compare the following {len(selected_papers)} research papers rigorously. Ground every point in the provided papers.
+    # Normalize additive research_question_explanations
+    rq_exp = data.get("research_question_explanations")
+    if not isinstance(rq_exp, list):
+        rq_exp = []
+    data["research_question_explanations"] = [
+        {
+            "question": str(item.get("question") or ""),
+            "plain_explanation": str(item.get("plain_explanation") or ""),
+            "why_it_matters": str(item.get("why_it_matters") or ""),
+        }
+        for item in rq_exp
+        if isinstance(item, dict)
+    ]
 
-Return a valid JSON object matching this exact schema:
-{{
-  "synthesis_overview": "High-level scholarly synthesis comparing the trajectory, consensus, and tension across these studies.",
-  "comparison_matrix": [
-    {{
-      "paper_title": "Short title of the paper",
-      "primary_focus": "Core problem addressed",
-      "methodology_type": "Research design & data/model approach",
-      "key_outcome": "Primary empirical or theoretical conclusion",
-      "major_limitation": "Key boundary condition or weakness"
-    }}
-  ],
-  "methodological_comparison": "Detailed paragraph comparing experimental designs, datasets, assumptions, and analytical rigor.",
-  "theoretical_frameworks": "Paragraph contrasting underlying theories, conceptual models, or paradigms.",
-  "key_similarities": [
-    "Point of empirical or conceptual convergence across the studies"
-  ],
-  "key_differences": [
-    "Point of methodological divergence, conflicting results, or differing scope"
-  ],
-  "dimension_scores": [
-    {{
-      "paper_title": "Short title of the paper",
-      "methodological_rigor": 84,
-      "empirical_depth": 80,
-      "theoretical_novelty": 79,
-      "generalizability": 74,
-      "clarity_reproducibility": 82
-    }}
-  ]
-}}
+    # Normalize additive methodology_explanation
+    me = data.get("methodology_explanation")
+    if not isinstance(me, dict):
+        me = {}
+    data["methodology_explanation"] = {
+        "plain_explanation": str(me.get("plain_explanation") or "Not clearly reported in the manuscript"),
+        "why_researchers_used_it": str(me.get("why_researchers_used_it") or "Not clearly reported in the manuscript"),
+        "how_data_was_collected": str(me.get("how_data_was_collected") or "Not clearly reported in the manuscript"),
+        "how_results_were_analyzed": str(me.get("how_results_were_analyzed") or "Not clearly reported in the manuscript"),
+    }
 
-PAPERS DATA:
-{json.dumps(corpus_digest, indent=2)}
-"""
+    # Normalize additive findings_explained
+    fe = data.get("findings_explained")
+    if not isinstance(fe, list):
+        fe = []
+    data["findings_explained"] = [
+        {
+            "finding": str(item.get("finding") or ""),
+            "plain_explanation": str(item.get("plain_explanation") or ""),
+            "practical_meaning": str(item.get("practical_meaning") or ""),
+        }
+        for item in fe
+        if isinstance(item, dict)
+    ]
 
-    result = _generate_structured_json(client, prompt, temperature=0.25)
-    result["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    result["paper_titles"] = [p.get("title", p.get("name")) for p in selected_papers]
-    return result
-
-
-def explore_research_gaps(
-    papers: list[dict[str, Any]],
-    analyses_map: dict[str, Any],
-) -> dict[str, Any]:
-    """
-    Analyzes the workspace corpus to detect underexplored research frontiers,
-    recurring limitations, cross-paper contradictions, and a topic relationship graph.
-    """
-    if len(papers) < 2:
-        raise AIEngineError("At least 2 research papers are required to map cross-corpus research gaps.")
-
-    client = _get_client()
-
-    corpus_summary = []
-    for paper in papers:
-        pid = paper["id"]
-        analysis = analyses_map.get(pid)
-        if analysis:
-            corpus_summary.append(
+    # Normalize key_concepts while preserving existing term/definition and optional student fields
+    raw_concepts = data.get("key_concepts")
+    if not isinstance(raw_concepts, list):
+        raw_concepts = []
+    normalized_concepts = []
+    for c in raw_concepts:
+        if isinstance(c, dict):
+            normalized_concepts.append(
                 {
-                    "title": paper.get("title", paper.get("name")),
-                    "tags": analysis.get("domain_tags", []),
-                    "summary": analysis.get("executive_summary"),
-                    "findings": analysis.get("key_findings", []),
-                    "limitations": analysis.get("limitations", []),
+                    "term": str(c.get("term") or ""),
+                    "definition": str(c.get("definition") or ""),
+                    "plain_explanation": str(c.get("plain_explanation") or ""),
+                    "study_example": str(c.get("study_example") or ""),
                 }
             )
-        else:
-            corpus_summary.append(
-                {
-                    "title": paper.get("title", paper.get("name")),
-                    "excerpt": _truncate_corpus_text(paper.get("full_text", ""), max_chars=14000),
-                }
-            )
-
-    prompt = f"""
-You are a principal investigator identifying high-impact research gaps across an academic literature corpus.
-Analyze the following {len(papers)} papers and uncover underexplored problems, systemic methodological limitations,
-contradictions between studies, actionable future research directions, and conceptual topic connections.
-
-Return a valid JSON object matching this exact schema:
-{{
-  "landscape_summary": "Strategic overview of the current maturity and blind spots of this research collection.",
-  "underexplored_areas": [
-    {{
-      "title": "Concise title of the underexplored research gap",
-      "severity": "High | Medium",
-      "description": "Why this area remains unaddressed across the analyzed papers",
-      "supporting_evidence": "Which papers touch the boundary of this gap and what they miss"
-    }}
-  ],
-  "systemic_limitations": [
-    {{
-      "theme": "Recurring methodological, dataset, or theoretical limitation",
-      "affected_papers": ["Titles of papers exhibiting this limitation"],
+    data["key_concepts"] = normalized_concepts
+    data["interpretation_disclaimer"] = (
+        "Educational explanations are AI-generated interpretations designed to aid student comprehension; "
+        "verify exact claims against the source manuscript and page-referenced quotes."
+    )
+    return data
       "impact": "How this constrains external validity or real-world deployment"
     }}
   ],
