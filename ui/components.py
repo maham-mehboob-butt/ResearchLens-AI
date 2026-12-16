@@ -1,5 +1,4 @@
 import html
-import os
 import streamlit as st
 from ui.assets import get_icon
 from services.auth import get_current_user, logout_user
@@ -14,11 +13,9 @@ def render_html(markup: str) -> None:
 
 def render_sidebar() -> None:
     """
-    Renders a sleek, ultra-compact floating glass navigation bar that fits on
-    ONE single horizontal row on both Mobile phones and Desktop screens:
-    - Left: Brand Logo + User Status
-    - Center: 'Navigate' Popover Menu (Overview, Library, Intelligence, Compare, Gaps + Reset)
-    - Right: 'Sign in' (when browsing as Guest) or 'Sign out' (when signed in)
+    Renders a responsive floating glass top navigation bar:
+    - Desktop (> 768px): Brand + all 5 direct inline links (Overview, Library, Intelligence, Compare, Gaps) + Sign in/out
+    - Mobile (<= 768px): Compact single-row Brand + '☰ Menu' popover + Sign in/out
     """
     papers = st.session_state.get("research_papers", [])
     user = get_current_user()
@@ -26,8 +23,8 @@ def render_sidebar() -> None:
     logo_svg = get_icon("logo", size=20)
 
     with st.container(border=True):
-        c_brand, c_menu, c_auth = st.columns(
-            [1.6, 1.0, 1.0],
+        c_brand, c_ov, c_lib, c_int, c_cmp, c_gap, c_mob_menu, c_auth = st.columns(
+            [1.65, 0.85, 0.80, 0.95, 0.85, 0.85, 0.95, 0.95],
             vertical_alignment="center",
         )
         with c_brand:
@@ -57,18 +54,32 @@ def render_sidebar() -> None:
             </div>
             """)
 
-        with c_menu:
-            with st.popover("☰ Modules", use_container_width=True):
+        # Desktop direct navigation links (cols 2..6)
+        with c_ov:
+            st.page_link("app.py", label="Overview", use_container_width=True)
+        with c_lib:
+            st.page_link("pages/1_Research_Library.py", label="Library", use_container_width=True)
+        with c_int:
+            st.page_link("pages/2_Paper_Intelligence.py", label="Intelligence", use_container_width=True)
+        with c_cmp:
+            st.page_link("pages/3_Comparative_Analysis.py", label="Compare", use_container_width=True)
+        with c_gap:
+            st.page_link("pages/4_Research_Gap_Explorer.py", label="Gaps", use_container_width=True)
+
+        # Mobile-only popover menu (col 7 — hidden on desktop via CSS)
+        with c_mob_menu:
+            with st.popover("☰ Menu", use_container_width=True):
                 st.page_link("app.py", label="Overview", use_container_width=True)
                 st.page_link("pages/1_Research_Library.py", label="Research Library", use_container_width=True)
                 st.page_link("pages/2_Paper_Intelligence.py", label="Paper Intelligence", use_container_width=True)
                 st.page_link("pages/3_Comparative_Analysis.py", label="Comparative Analysis", use_container_width=True)
                 st.page_link("pages/4_Research_Gap_Explorer.py", label="Research Gap Explorer", use_container_width=True)
                 st.markdown("---")
-                if st.button("Reset Workspace", key="top_reset_ws", use_container_width=True):
+                if st.button("Reset Workspace", key="mob_reset_ws", use_container_width=True):
                     reset_workspace_data()
                     st.rerun()
 
+        # Auth button (col 8 — visible on both Desktop & Mobile)
         with c_auth:
             if is_guest:
                 if st.button("Sign in", key="top_sign_in", type="primary", use_container_width=True):

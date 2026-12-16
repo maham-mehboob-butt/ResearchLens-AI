@@ -5,9 +5,9 @@ def apply_theme() -> None:
     """
     Injects the LaunchVault-inspired obsidian-black + emerald SaaS design system:
     - Pure pitch-black canvas (#050505) with subtle dot-grid glow
-    - Crisp geometric sans-serif display typography (Plus Jakarta Sans, -0.04em tracking)
-    - Responsive floating glass top navigation bar (desktop & mobile friendly)
-    - Hairline dark-slate cards (#0D1110) with smooth hover elevation
+    - Full inline horizontal top navbar on Desktop (> 768px)
+    - Compact single-row mobile top bar (Logo + Menu + Sign in) on Phones (<= 768px)
+    - Hairline dark-slate cards (#0C0F0E) with smooth hover elevation
     """
     st.markdown(
         """
@@ -65,7 +65,7 @@ def apply_theme() -> None:
             padding-bottom: 4rem !important;
             padding-left: 2.2rem !important;
             padding-right: 2.2rem !important;
-            max-width: 1180px !important;
+            max-width: 1220px !important;
         }
 
         h1, h2, h3 {
@@ -113,7 +113,7 @@ def apply_theme() -> None:
             background: #0C0F0E !important;
             border: 1px solid #1E2624 !important;
             border-radius: 16px !important;
-            padding: 0.75rem 1.0rem !important;
+            padding: 0.72rem 1.0rem !important;
             transition: border-color 0.2s ease;
         }
 
@@ -130,8 +130,8 @@ def apply_theme() -> None:
             border-radius: 999px !important;
             font-family: 'Plus Jakarta Sans', sans-serif !important;
             font-weight: 600 !important;
-            font-size: 0.82rem !important;
-            padding: 0.40rem 0.92rem !important;
+            font-size: 0.80rem !important;
+            padding: 0.36rem 0.85rem !important;
             white-space: nowrap !important;
             transition: all 0.18s ease !important;
         }
@@ -164,12 +164,12 @@ def apply_theme() -> None:
             padding: 0.75rem !important;
         }
 
-        /* Navigation Pill Links inside Top Bar & Menu */
+        /* Navigation Pill Links inside Top Bar */
         a[data-testid="stPageLink-NavLink"] {
             background: transparent !important;
             border: 1px solid transparent !important;
             border-radius: 999px !important;
-            padding: 0.34rem 0.75rem !important;
+            padding: 0.32rem 0.68rem !important;
             transition: all 0.18s ease !important;
         }
 
@@ -185,9 +185,62 @@ def apply_theme() -> None:
 
         a[data-testid="stPageLink-NavLink"] p {
             color: #E2E8F0 !important;
-            font-size: 0.82rem !important;
+            font-size: 0.80rem !important;
             font-weight: 600 !important;
             white-space: nowrap !important;
+        }
+
+        /* Desktop (> 768px): Hide the mobile-only Menu popover column (col 7) */
+        @media (min-width: 769px) {
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(7) {
+                display: none !important;
+            }
+        }
+
+        /* Mobile (<= 768px): Hide inline desktop nav links (cols 2..6) and keep Brand + Mobile Menu + Sign in on ONE row */
+        @media (max-width: 768px) {
+            .block-container {
+                padding-top: 0.6rem !important;
+                padding-left: 0.85rem !important;
+                padding-right: 0.85rem !important;
+            }
+
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type {
+                padding: 0.45rem 0.65rem !important;
+                border-radius: 14px !important;
+            }
+
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] {
+                display: flex !important;
+                flex-direction: row !important;
+                flex-wrap: nowrap !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                gap: 6px !important;
+            }
+
+            /* Hide desktop nav columns 2, 3, 4, 5, 6 on mobile */
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(2),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(3),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(4),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(5),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(6) {
+                display: none !important;
+            }
+
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(1),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(7),
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > div:nth-child(8) {
+                width: auto !important;
+                flex: 0 1 auto !important;
+                min-width: 0 !important;
+            }
+
+            .stButton > button,
+            div[data-testid="stPopover"] > button {
+                font-size: 0.74rem !important;
+                padding: 0.32rem 0.70rem !important;
+            }
         }
 
         /* Inputs, Selectboxes & Expanders */
@@ -306,45 +359,6 @@ def apply_theme() -> None:
         hr {
             border-color: #1A201E !important;
             margin: 1.8rem 0 !important;
-        }
-
-        /* =========================================================
-           4. MOBILE RESPONSIVE OVERRIDES (PHONES < 768px)
-           ========================================================= */
-        @media (max-width: 768px) {
-            .block-container {
-                padding-top: 0.6rem !important;
-                padding-left: 0.85rem !important;
-                padding-right: 0.85rem !important;
-            }
-
-            /* Force the 3-column top navbar to stay on ONE single horizontal row on phones */
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type {
-                padding: 0.45rem 0.65rem !important;
-                border-radius: 14px !important;
-            }
-
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] {
-                display: flex !important;
-                flex-direction: row !important;
-                flex-wrap: nowrap !important;
-                align-items: center !important;
-                justify-content: space-between !important;
-                gap: 6px !important;
-            }
-
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="column"],
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stColumn"] {
-                width: auto !important;
-                flex: 0 1 auto !important;
-                min-width: 0 !important;
-            }
-
-            .stButton > button,
-            div[data-testid="stPopover"] > button {
-                font-size: 0.74rem !important;
-                padding: 0.32rem 0.72rem !important;
-            }
         }
         </style>
         """,
