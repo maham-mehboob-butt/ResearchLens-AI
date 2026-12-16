@@ -83,6 +83,7 @@ Extracts and organizes:
 - Research limitations.
 - Future research directions.
 - Relevant terminology and supporting evidence.
+- Ask This Manuscript (Page-Grounded Q&A)
 
 **Evidence-oriented analysis:** Extracted insights can be associated with relevant document pages and source passages for researcher verification.
 
