@@ -145,8 +145,9 @@ def hero_scientific_visual() -> str:
 
 def interactive_glitter_canvas_html() -> str:
     """
-    LaunchVault / SpaceFS interactive HTML5 particle-wave canvas.
-    Particles shimmer continuously and ripple outward when you move or click/press on the canvas!
+    LaunchVault / SpaceFS interactive HTML5 particle-wave & neural constellation canvas.
+    Particles shimmer continuously with soft emerald/gold halos, connect nearby nodes
+    into subtle luminous filaments, and ripple outward on pointer movement or click.
     """
     return """
     <!DOCTYPE html>
@@ -154,7 +155,7 @@ def interactive_glitter_canvas_html() -> str:
     <head>
     <style>
       html, body { margin: 0; padding: 0; overflow: hidden; background: transparent; }
-      canvas { display: block; width: 100%; height: 150px; cursor: pointer; }
+      canvas { display: block; width: 100%; height: 155px; cursor: pointer; }
     </style>
     </head>
     <body>
@@ -167,19 +168,22 @@ def interactive_glitter_canvas_html() -> str:
 
       function resize() {
         width = canvas.width = window.innerWidth;
-        height = canvas.height = 150;
+        height = canvas.height = 155;
         dots = [];
-        const cols = Math.floor(width / 18);
+        const cols = Math.floor(width / 20);
         const rows = 7;
         for (let c = 0; c < cols; c++) {
           for (let r = 0; r < rows; r++) {
             dots.push({
-              bx: 12 + c * 18,
+              bx: 14 + c * 20,
               by: 24 + r * 17,
+              x: 0,
+              y: 0,
               col: c,
               row: r,
-              gold: (c + r) % 7 === 0,
-              phase: Math.random() * Math.PI * 2
+              gold: (c * 3 + r) % 9 === 0,
+              phase: Math.random() * Math.PI * 2,
+              alpha: 0.25
             });
           }
         }
@@ -190,6 +194,10 @@ def interactive_glitter_canvas_html() -> str:
         const rect = canvas.getBoundingClientRect();
         pointer.x = e.clientX - rect.left;
         pointer.y = e.clientY - rect.top;
+      });
+      canvas.addEventListener('mouseleave', () => {
+        pointer.x = -999;
+        pointer.y = -999;
       });
       canvas.addEventListener('mousedown', (e) => {
         const rect = canvas.getBoundingClientRect();
@@ -202,11 +210,21 @@ def interactive_glitter_canvas_html() -> str:
       let t = 0;
       function draw() {
         ctx.clearRect(0, 0, width, height);
-        t += 0.032;
-        if (pointer.ripple > 0.01) pointer.ripple *= 0.94;
+        t += 0.028;
+        if (pointer.ripple > 0.01) pointer.ripple *= 0.945;
+
+        // Subtle ambient center glow
+        const grad = ctx.createRadialGradient(width * 0.5, height * 0.5, 10, width * 0.5, height * 0.5, width * 0.42);
+        grad.addColorStop(0, 'rgba(16, 185, 129, 0.06)');
+        grad.addColorStop(0.6, 'rgba(197, 160, 89, 0.025)');
+        grad.addColorStop(1, 'rgba(5, 5, 5, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
 
         for (const d of dots) {
-          const waveY = Math.sin(d.col * 0.22 + t + d.row * 0.35) * 14;
+          const waveY =
+            Math.sin(d.col * 0.20 + t + d.row * 0.34) * 13 +
+            Math.cos(d.col * 0.11 - t * 0.7) * 5;
           let x = d.bx;
           let y = d.by + waveY;
 
@@ -214,31 +232,70 @@ def interactive_glitter_canvas_html() -> str:
           const dy = y - pointer.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
           let boost = 0;
-          if (dist < 110) {
-            const force = (110 - dist) / 110;
-            x += (dx / (dist || 1)) * force * 10;
-            y += (dy / (dist || 1)) * force * 10;
-            boost = force * 0.65;
+          if (dist < 130) {
+            const force = (130 - dist) / 130;
+            x += (dx / (dist || 1)) * force * 11;
+            y += (dy / (dist || 1)) * force * 11;
+            boost = force * 0.75;
           }
 
           if (pointer.ripple > 0.02) {
             const rdx = x - pointer.rx;
             const rdy = y - pointer.ry;
             const rdist = Math.sqrt(rdx * rdx + rdy * rdy);
-            const ring = Math.exp(-Math.pow((rdist - (1 - pointer.ripple) * 260) / 38, 2));
-            boost += ring * pointer.ripple * 0.9;
-            y -= ring * pointer.ripple * 12;
+            const ring = Math.exp(-Math.pow((rdist - (1 - pointer.ripple) * 300) / 42, 2));
+            boost += ring * pointer.ripple * 0.95;
+            y -= ring * pointer.ripple * 13;
           }
 
-          const twinkle = 0.25 + 0.35 * Math.sin(t * 2.1 + d.phase) + boost;
-          const alpha = Math.min(1, Math.max(0.08, twinkle));
-          const radius = 1.35 + boost * 1.9;
+          const twinkle = 0.24 + 0.36 * Math.sin(t * 2.0 + d.phase) + boost;
+          d.alpha = Math.min(1, Math.max(0.08, twinkle));
+          d.x = x;
+          d.y = y;
+          d.boost = boost;
+        }
+
+        // Draw delicate luminous filaments near active/hovered particles
+        ctx.lineWidth = 0.8;
+        for (let i = 0; i < dots.length; i++) {
+          const a = dots[i];
+          if (a.alpha < 0.42) continue;
+          for (let j = i + 1; j < dots.length; j++) {
+            const b = dots[j];
+            if (Math.abs(a.col - b.col) > 1 || Math.abs(a.row - b.row) > 1) continue;
+            const ddx = a.x - b.x;
+            const ddy = a.y - b.y;
+            const d2 = ddx * ddx + ddy * ddy;
+            if (d2 < 780) {
+              const lineAlpha = Math.min(0.28, (a.alpha + b.alpha) * 0.14);
+              ctx.strokeStyle = (a.gold || b.gold)
+                ? `rgba(197, 160, 89, ${lineAlpha})`
+                : `rgba(16, 185, 129, ${lineAlpha})`;
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Draw glowing nodes
+        for (const d of dots) {
+          const radius = 1.45 + d.boost * 2.1;
+          if (d.boost > 0.25 || d.alpha > 0.65) {
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, radius * 2.6, 0, Math.PI * 2);
+            ctx.fillStyle = d.gold
+              ? `rgba(197, 160, 89, ${d.alpha * 0.18})`
+              : `rgba(16, 185, 129, ${d.alpha * 0.18})`;
+            ctx.fill();
+          }
 
           ctx.beginPath();
-          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.arc(d.x, d.y, radius, 0, Math.PI * 2);
           ctx.fillStyle = d.gold
-            ? `rgba(197, 160, 89, ${alpha})`
-            : `rgba(16, 185, 129, ${alpha})`;
+            ? `rgba(197, 160, 89, ${d.alpha})`
+            : `rgba(16, 185, 129, ${d.alpha})`;
           ctx.fill();
         }
         requestAnimationFrame(draw);

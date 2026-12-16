@@ -48,7 +48,7 @@ def render_sidebar() -> None:
                         line-height:1.1;
                         letter-spacing:-0.03em;
                         white-space:nowrap;">
-                        ResearchLens
+                        ResearchLens <span style="color:#10B981;">AI</span>
                     </div>
                     <div style="
                         font-family:'JetBrains Mono', monospace;

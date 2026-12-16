@@ -4,6 +4,7 @@ Academic PDF ingestion, metadata extraction, full-text search, and corpus manage
 """
 
 import html
+import re
 import streamlit as st
 
 from ui.theme import apply_theme
@@ -19,6 +20,27 @@ from ui.components import (
 )
 from services.storage import init_workspace_state, save_paper, delete_paper
 from services.pdf_processor import extract_pdf_document
+
+
+def _clean_extracted_display_text(raw_text: str) -> str:
+    """
+    Cleans common PDF extraction artifacts (such as spaced-out banner letters like
+    'R E S E A R C H A R T I C L E' or fragmented single-character lines) for clean reading.
+    """
+    text = str(raw_text or "").strip()
+    if not text:
+        return ""
+    # Collapse runs of single capital letters separated by spaces (e.g., "R E S E A R C H" -> "RESEARCH")
+    text = re.sub(
+        r"\b(?:[A-Z]\s+){3,}[A-Z]\b",
+        lambda m: m.group(0).replace(" ", ""),
+        text,
+    )
+    # Collapse isolated pipe characters on their own lines into clean separators
+    text = re.sub(r"\n\s*\|\s*\n", " · ", text)
+    # Normalize excessive blank lines
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
 
 
 # ==================================================
@@ -226,7 +248,7 @@ else:
             safe_filename = html.escape(str(paper.get("name", "")))
             safe_authors = html.escape(str(paper.get("authors", "Unspecified Authors")))
             safe_uploaded = html.escape(str(paper.get("uploaded_at", "")))
-            safe_preview = html.escape(str(paper.get("preview", "")))
+            safe_preview = html.escape(_clean_extracted_display_text(paper.get("preview", "")))
             p_pages = int(paper.get("page_count", 0) or 0)
             p_words = int(paper.get("word_count", 0) or 0)
             is_analyzed = pid in analyses
@@ -328,20 +350,44 @@ else:
                 with st.expander("Inspect Page-Indexed Document Text"):
                     pages_list = paper.get("pages", [])
                     if pages_list:
-                        page_num = st.selectbox(
-                            "Select Page",
-                            options=[pg["page_number"] for pg in pages_list],
-                            format_func=lambda n: f"Page {n} of {p_pages}",
-                            key=f"pg_sel_{pid}",
-                        )
+                        nav_c1, nav_c2 = st.columns([1.4, 2.6], vertical_alignment="center")
+                        with nav_c1:
+                            page_num = st.selectbox(
+                                "Select Page",
+                                options=[pg["page_number"] for pg in pages_list],
+                                format_func=lambda n: f"Page {n} of {p_pages}",
+                                key=f"pg_sel_{pid}",
+                                label_visibility="collapsed",
+                            )
                         selected_pg = next(
                             (pg for pg in pages_list if pg["page_number"] == page_num),
                             pages_list[0],
                         )
-                        st.text_area(
-                            f"Page {page_num} Extracted Content",
-                            value=selected_pg.get("text", ""),
-                            height=220,
-                            disabled=True,
-                            key=f"pg_txt_{pid}_{page_num}",
-                        )
+                        cleaned_page_text = _clean_extracted_display_text(selected_pg.get("text", ""))
+                        pg_word_count = len(cleaned_page_text.split())
+                        with nav_c2:
+                            render_html(f"""
+                            <div style="
+                                font-family:'JetBrains Mono', monospace;
+                                color:#84A98C;
+                                font-size:11px;
+                                text-align:right;">
+                                PAGE {page_num} OF {p_pages} &nbsp;·&nbsp; ~{pg_word_count:,} WORDS INDEXED
+                            </div>
+                            """)
+                        render_html(f"""
+                        <div style="
+                            background:#0A0E0D;
+                            border:1px solid #1E2624;
+                            border-left:2px solid #10B981;
+                            border-radius:10px;
+                            padding:16px 18px;
+                            max-height:280px;
+                            overflow-y:auto;
+                            color:#CBD5E1;
+                            font-family:'Plus Jakarta Sans', sans-serif;
+                            font-size:13.2px;
+                            line-height:1.7;
+                            white-space:pre-wrap;
+                            margin-top:6px;">{html.escape(cleaned_page_text)}</div>
+                        """)
