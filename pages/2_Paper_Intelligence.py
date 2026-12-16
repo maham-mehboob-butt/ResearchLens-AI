@@ -20,7 +20,7 @@ from ui.components import (
     render_html,
 )
 from services.storage import init_workspace_state, save_paper_analysis
-from services.ai_engine import analyze_single_paper, AIEngineError
+from services.ai_engine import analyze_single_paper, ask_paper_question, AIEngineError
 
 
 # ==================================================
@@ -31,7 +31,7 @@ st.set_page_config(
     page_title="Paper Intelligence | ResearchLens AI",
     page_icon=PAGE_FAVICON_SVG,
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 apply_theme()
@@ -603,3 +603,80 @@ with tab_evidence:
         file_name=f"{selected_id}_intelligence.json",
         mime="application/json",
     )
+
+
+# ==================================================
+# 04. INTERACTIVE PAGE-GROUNDED Q&A ASSISTANT
+# ==================================================
+
+section_header(
+    "04",
+    "Ask This Manuscript",
+    "Interrogate the full text with custom questions and receive page-cited answers.",
+)
+
+qa_history_key = f"qa_history_{selected_id}"
+if qa_history_key not in st.session_state:
+    st.session_state[qa_history_key] = []
+
+with st.form(f"qa_form_{selected_id}", clear_on_submit=True):
+    q_col, q_btn_col = st.columns([3.2, 1], gap="medium")
+    with q_col:
+        user_q = st.text_input(
+            "Ask a question about methodology, sample size, metrics, or results",
+            placeholder="e.g., What sample size and statistical tests were used in the main experiment?",
+            label_visibility="collapsed",
+        )
+    with q_btn_col:
+        ask_submitted = st.form_submit_button("Ask Paper →", type="primary", use_container_width=True)
+
+if ask_submitted and user_q.strip():
+    with st.spinner("Searching page-indexed text and verifying citations..."):
+        try:
+            qa_result = ask_paper_question(active_paper, user_q)
+            st.session_state[qa_history_key].insert(0, qa_result)
+        except AIEngineError as err:
+            st.error(str(err))
+        except Exception as exc:
+            st.error(f"Unexpected Q&A error: {exc}")
+
+for item in st.session_state[qa_history_key]:
+    q_safe = html.escape(str(item.get("question", "")))
+    ans_safe = html.escape(str(item.get("direct_answer", "")))
+    conf = str(item.get("confidence", "High"))
+    conf_badge = status_badge(f"Confidence: {conf}", "emerald" if conf == "High" else "gold")
+    cites = item.get("supporting_citations", [])
+    cites_html = "".join(
+        f"""
+        <div style="
+            background:#0D1312;
+            border-left:2px solid #10B981;
+            padding:8px 12px;
+            margin-top:8px;
+            border-radius:0 8px 8px 0;
+            color:#9FB0AA;
+            font-size:12.5px;">
+            <strong style="color:#10B981; font-family:'JetBrains Mono', monospace;">[Page {html.escape(str(c.get('page', '?')))}]</strong>
+            “{html.escape(str(c.get('quote', '')))}”
+        </div>
+        """
+        for c in cites
+    )
+
+    render_html(f"""
+    <div style="
+        background:#111716;
+        border:1px solid #24332F;
+        border-radius:12px;
+        padding:18px 20px;
+        margin-top:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
+            <div style="color:#F8FAFC; font-weight:700; font-size:14.5px;">Q: {q_safe}</div>
+            <div>{conf_badge}</div>
+        </div>
+        <div style="color:#E6ECEA; font-size:14px; line-height:1.68;">
+            {ans_safe}
+        </div>
+        {cites_html}
+    </div>
+    """)

@@ -32,7 +32,7 @@ st.set_page_config(
     page_title="Comparative Analysis | ResearchLens AI",
     page_icon=PAGE_FAVICON_SVG,
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 apply_theme()

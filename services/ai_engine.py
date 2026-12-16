@@ -30,24 +30,26 @@ class AIEngineError(Exception):
 
 
 def _get_client() -> genai.Client:
-    """Initializes the Google GenAI client using st.secrets (Cloud) or .env (local)."""
+    """Initializes the Google GenAI client using session override, st.secrets (Cloud), or .env (local)."""
     load_dotenv(override=True)
-    api_key = ""
-    try:
-        if "GEMINI_API_KEY" in st.secrets:
-            api_key = str(st.secrets["GEMINI_API_KEY"])
-    except Exception:
-        pass
+    api_key = str(st.session_state.get("custom_gemini_api_key") or "").strip()
+
+    if not api_key:
+        try:
+            if "GEMINI_API_KEY" in st.secrets:
+                api_key = str(st.secrets["GEMINI_API_KEY"])
+        except Exception:
+            pass
 
     if not api_key:
         api_key = os.getenv("GEMINI_API_KEY", "")
 
     api_key = api_key.strip().strip('"').strip("'")
 
-    if not api_key:
+    if not api_key or len(api_key) < 10:
         raise AIEngineError(
-            "GEMINI_API_KEY is not configured. Add it in Streamlit Cloud → Settings → Secrets "
-            "or in your local .env file."
+            "GEMINI_API_KEY is missing or empty. Please add your key in "
+            "Streamlit Cloud → Settings → Secrets as: GEMINI_API_KEY = \"your_key_here\"."
         )
     return genai.Client(api_key=api_key)
 
@@ -120,6 +122,11 @@ def _generate_structured_json(
         except Exception as exc:
             last_error = exc
             err_msg = str(exc).lower()
+            if "api_key_invalid" in err_msg or "api key not valid" in err_msg:
+                raise AIEngineError(
+                    "Google rejected the configured GEMINI_API_KEY as invalid or expired. "
+                    "Generate a fresh key at aistudio.google.com/apikey and update Streamlit Cloud → Settings → Secrets."
+                ) from exc
             retryable_tokens = (
                 "not found",
                 "404",
@@ -409,4 +416,46 @@ CORPUS DATA:
     result = _generate_structured_json(client, prompt, temperature=0.3)
     result["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     result["corpus_size"] = len(papers)
+    return result
+
+
+def ask_paper_question(paper: dict[str, Any], question: str) -> dict[str, Any]:
+    """
+    Answers a custom researcher question grounded strictly in the selected paper's
+    page-indexed text, returning a direct answer and supporting [Page X] citations.
+    """
+    clean_q = (question or "").strip()
+    if len(clean_q) < 3:
+        raise AIEngineError("Please enter a specific research question about this paper.")
+
+    client = _get_client()
+    bounded_text = _truncate_corpus_text(paper.get("full_text", ""), max_chars=90000)
+
+    prompt = f"""
+You are a rigorous academic research assistant answering a scholar's question about a specific manuscript.
+Base your answer STRICTLY on the provided page-indexed text. If the paper does not contain the answer,
+state that clearly rather than speculating.
+
+Paper Title: {paper.get('title', paper.get('name'))}
+Researcher Question: {clean_q}
+
+Return a valid JSON object matching this exact schema:
+{{
+  "direct_answer": "Clear, scholarly 2-5 sentence answer citing page numbers inline like [Page 4].",
+  "confidence": "High | Medium | Not Addressed in Text",
+  "supporting_citations": [
+    {{
+      "page": 1,
+      "quote": "Short verbatim excerpt or data point from the manuscript supporting the answer"
+    }}
+  ]
+}}
+
+PAPER TEXT:
+{bounded_text}
+"""
+
+    result = _generate_structured_json(client, prompt, temperature=0.15)
+    result["question"] = clean_q
+    result["answered_at"] = datetime.now(timezone.utc).strftime("%H:%M UTC")
     return result

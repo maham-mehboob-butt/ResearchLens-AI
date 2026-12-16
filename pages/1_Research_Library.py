@@ -29,7 +29,7 @@ st.set_page_config(
     page_title="Research Library | ResearchLens AI",
     page_icon=PAGE_FAVICON_SVG,
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 apply_theme()
