@@ -24,7 +24,7 @@ def render_sidebar() -> None:
 
     with st.container(border=True):
         c_brand, c_ov, c_lib, c_int, c_cmp, c_gap, c_mob_menu, c_auth = st.columns(
-            [1.65, 0.85, 0.80, 0.95, 0.85, 0.85, 0.95, 0.95],
+            [1.65, 0.85, 0.80, 0.95, 0.85, 0.80, 0.05, 0.95],
             vertical_alignment="center",
         )
         with c_brand:
@@ -68,7 +68,7 @@ def render_sidebar() -> None:
 
         # Mobile-only popover menu (col 7 — hidden on desktop via CSS)
         with c_mob_menu:
-            with st.popover("☰ Menu", use_container_width=True):
+            with st.popover("☰ Menu"):
                 st.page_link("app.py", label="Overview", use_container_width=True)
                 st.page_link("pages/1_Research_Library.py", label="Research Library", use_container_width=True)
                 st.page_link("pages/2_Paper_Intelligence.py", label="Paper Intelligence", use_container_width=True)

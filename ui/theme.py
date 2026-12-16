@@ -5,7 +5,7 @@ def apply_theme() -> None:
     """
     Injects the LaunchVault-inspired obsidian-black + emerald SaaS design system:
     - Pure pitch-black canvas (#050505) with subtle dot-grid glow
-    - Full inline horizontal top navbar on Desktop (> 768px) — no redundant Menu button
+    - Full inline horizontal top navbar on Desktop (> 768px) — zero Menu button
     - Compact single-row mobile top bar (Logo + Menu + Sign in) on Phones (<= 768px)
     - Hairline dark-slate cards (#0C0F0E) with smooth hover elevation
     """
@@ -189,12 +189,16 @@ def apply_theme() -> None:
             font-weight: 600 !important;
             white-space: nowrap !important;
         }
-        /* Desktop (> 768px): Hide the mobile-only Menu popover completely */
+
+        /* Desktop (> 768px): Completely hide the mobile-only Menu popover */
         @media (min-width: 769px) {
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type div[data-testid="stPopover"],
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stColumn"]:has(div[data-testid="stPopover"]),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="column"]:has(div[data-testid="stPopover"]) {
+            div[data-testid="stPopover"],
+            .stPopover {
                 display: none !important;
+                visibility: hidden !important;
+                width: 0 !important;
+                height: 0 !important;
+                overflow: hidden !important;
             }
         }
 
