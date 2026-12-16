@@ -84,6 +84,12 @@ def render_sidebar() -> None:
                         st.switch_page("app.py")
                     except Exception:
                         st.rerun()
+
+
+def page_header(
+    eyebrow: str,
+    title: str,
+    description: str,
     banner_variant: str | None = None,
 ) -> None:
     """Renders a bold, responsive LaunchVault-style page header."""
