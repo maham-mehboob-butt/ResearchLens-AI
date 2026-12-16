@@ -25,6 +25,81 @@ from services.ai_engine import compare_papers, AIEngineError
 
 
 # ==================================================
+# HELPER: PROVENANCE BADGES & EVIDENCE PILLS
+# ==================================================
+
+def _theory_provenance_badge(provenance: str) -> str:
+    """Visually distinguishes explicitly stated theories from inferred or unstated framing."""
+    prov = str(provenance or "").strip()
+    lower = prov.lower()
+    if "explicitly stated" in lower and "not" not in lower:
+        return status_badge("Explicitly Stated", "emerald")
+    if "inferred" in lower:
+        return status_badge("Inferred Conceptual Framing", "gold")
+    if "not explicitly stated" in lower or not prov:
+        return status_badge("Not Explicitly Stated", "muted")
+    return status_badge(prov, "blue")
+
+
+def _render_evidence_pills(refs: list, paper_title: str = "") -> str:
+    """Renders verified page reference pills or an explicit unverified notice without fabricating citations."""
+    valid_refs = [str(r).strip() for r in (refs or []) if str(r).strip()] if isinstance(refs, list) else []
+    prefix = f"{html.escape(paper_title)} · " if paper_title else ""
+    if not valid_refs:
+        return """
+        <div style="margin-top:10px; color:#6E827B; font-family:'JetBrains Mono', monospace; font-size:10.5px;">
+            SOURCE PAGE REFERENCES: Not available in the indexed source material
+        </div>
+        """
+    pills = "".join(
+        f"""
+        <span style="
+            display:inline-block;
+            background:#161F1D;
+            border:1px solid #2F5247;
+            color:#10B981;
+            font-family:'JetBrains Mono', monospace;
+            font-size:10px;
+            padding:3px 8px;
+            border-radius:5px;
+            margin:4px 5px 0 0;">
+            {prefix}{html.escape(ref)}
+        </span>
+        """
+        for ref in valid_refs
+    )
+    return f"""
+    <div style="margin-top:10px;">
+        <span style="
+            font-family:'JetBrains Mono', monospace;
+            color:#84A98C;
+            font-size:9.5px;
+            letter-spacing:1.1px;
+            display:block;
+            margin-bottom:2px;">
+            VERIFIED EVIDENCE REFERENCES
+        </span>
+        {pills}
+    </div>
+    """
+
+
+def _is_enriched_comparative_report(report: dict | None) -> bool:
+    """Checks whether a comparative report contains the upgraded Phase 1 educational/methodological fields."""
+    if not isinstance(report, dict) or not report:
+        return False
+    if report.get("methodological_assessments") or report.get("theoretical_framework_assessments"):
+        return True
+    slg = report.get("student_learning_guide")
+    if isinstance(slg, dict) and any(str(v or "").strip() for v in slg.values()):
+        return True
+    ri = report.get("research_implications")
+    if isinstance(ri, dict) and (ri.get("combined_contribution") or ri.get("unresolved_questions") or ri.get("future_research_directions")):
+        return True
+    return False
+
+
+# ==================================================
 # PAGE CONFIGURATION & THEME
 # ==================================================
 
@@ -118,11 +193,15 @@ if run_compare and len(selected_ids) >= 2:
             new_report = compare_papers(chosen_papers, analyses)
             save_comparative_report(new_report)
             reports = st.session_state.get("comparative_reports", [])
-            st.success("Comparative synthesis completed and archived.")
+            st.session_state["compare_notice"] = "Comparative synthesis completed and archived."
+            st.rerun()
         except AIEngineError as err:
             st.error(str(err))
         except Exception as exc:
             st.error(f"Unexpected comparative synthesis error: {exc}")
+
+if "compare_notice" in st.session_state:
+    st.success(st.session_state.pop("compare_notice"))
 
 
 # ==================================================
@@ -151,6 +230,41 @@ if len(reports) > 1:
         ),
     )
     active_report = reports[report_idx]
+
+# Epistemic Transparency Banner (shown when present, with legacy fallback notice)
+disclaimer_raw = str(active_report.get("interpretation_disclaimer") or "").strip()
+if disclaimer_raw:
+    render_html(f"""
+    <div style="
+        background:rgba(16, 185, 129, 0.06);
+        border:1px solid #24332F;
+        border-left:3px solid #C5A059;
+        border-radius:10px;
+        padding:12px 16px;
+        margin:14px 0 8px 0;
+        display:flex;
+        align-items:flex-start;
+        gap:12px;">
+        <span style="
+            font-family:'JetBrains Mono', monospace;
+            color:#C5A059;
+            font-size:10.5px;
+            font-weight:700;
+            letter-spacing:1.2px;
+            white-space:nowrap;
+            margin-top:2px;">
+            EPISTEMIC NOTE
+        </span>
+        <span style="color:#94A3B8; font-size:13px; line-height:1.55;">
+            {html.escape(disclaimer_raw)}
+        </span>
+    </div>
+    """)
+elif not _is_enriched_comparative_report(active_report):
+    st.info(
+        "Viewing an archived comparative report. Click 'Synthesize Comparison' above to generate "
+        "per-paper methodological assessments, theoretical provenance, and a student learning guide."
+    )
 
 
 # ==================================================
@@ -468,3 +582,335 @@ with t_col:
         </div>
     </div>
     """)
+
+
+# ==================================================
+# 05. PER-PAPER METHODOLOGICAL ASSESSMENTS
+# ==================================================
+
+meth_assessments = active_report.get("methodological_assessments")
+if isinstance(meth_assessments, list) and meth_assessments:
+    section_header(
+        "05",
+        "Methodological Assessments by Study",
+        "Structured examination of each paper's research design, data collection, analytical techniques, strengths, limitations, and fit for its objectives.",
+    )
+
+    for idx, ma in enumerate(meth_assessments, start=1):
+        if not isinstance(ma, dict):
+            continue
+        p_title = str(ma.get("paper_title") or f"Study {idx}")
+        r_design = html.escape(str(ma.get("research_design") or "Not clearly reported in the supplied manuscript"))
+        r_approach = html.escape(str(ma.get("research_approach") or "Not clearly reported in the supplied manuscript"))
+        d_collect = html.escape(str(ma.get("data_collection_method") or "Not clearly reported in the supplied manuscript"))
+        s_context = html.escape(str(ma.get("sample_and_context") or "Not clearly reported in the supplied manuscript"))
+        a_tech = html.escape(str(ma.get("analytical_techniques") or "Not clearly reported in the supplied manuscript"))
+        m_strength = html.escape(str(ma.get("methodological_strengths") or ""))
+        m_limit = html.escape(str(ma.get("methodological_limitations") or ""))
+        m_suit = html.escape(str(ma.get("suitability_for_objectives") or ""))
+        ev_pills = _render_evidence_pills(ma.get("evidence_references", []), p_title)
+
+        strength_html = (
+            f"<div style='margin-bottom:8px;'><strong style='color:#10B981; font-family:\"JetBrains Mono\",monospace; font-size:10.5px;'>STRENGTHS (WHAT IT ESTABLISHES):</strong> <span style='color:#E6ECEA;'>{m_strength}</span></div>"
+            if m_strength
+            else ""
+        )
+        limit_html = (
+            f"<div style='margin-bottom:8px;'><strong style='color:#C5A059; font-family:\"JetBrains Mono\",monospace; font-size:10.5px;'>LIMITATIONS (WHAT IT CANNOT ESTABLISH):</strong> <span style='color:#CBD5E1;'>{m_limit}</span></div>"
+            if m_limit
+            else ""
+        )
+        suit_html = (
+            f"<div><strong style='color:#38BDF8; font-family:\"JetBrains Mono\",monospace; font-size:10.5px;'>SUITABILITY FOR RESEARCH OBJECTIVES:</strong> <span style='color:#E6ECEA;'>{m_suit}</span></div>"
+            if m_suit
+            else ""
+        )
+
+        render_html(f"""
+        <div style="
+            background:#111716;
+            border:1px solid #24332F;
+            border-left:3px solid #10B981;
+            border-radius:12px;
+            padding:20px 22px;
+            margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+                <div style="
+                    font-family:'Cormorant Garamond', Georgia, serif;
+                    color:#F4F1EA;
+                    font-size:21px;
+                    font-weight:600;">
+                    <span style="font-family:'JetBrains Mono', monospace; color:#10B981; font-size:12px; margin-right:8px;">0{idx}</span>
+                    {html.escape(p_title)}
+                </div>
+                <div>{status_badge(r_approach, "blue")}</div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px; margin-bottom:14px;">
+                <div style="background:#0D1312; border:1px solid #1E2624; border-radius:8px; padding:10px 12px;">
+                    <div style="font-family:'JetBrains Mono', monospace; color:#84A98C; font-size:9.5px; letter-spacing:1.1px; margin-bottom:4px;">RESEARCH DESIGN</div>
+                    <div style="color:#E6ECEA; font-size:13px; line-height:1.5;">{r_design}</div>
+                </div>
+                <div style="background:#0D1312; border:1px solid #1E2624; border-radius:8px; padding:10px 12px;">
+                    <div style="font-family:'JetBrains Mono', monospace; color:#84A98C; font-size:9.5px; letter-spacing:1.1px; margin-bottom:4px;">DATA COLLECTION METHOD</div>
+                    <div style="color:#E6ECEA; font-size:13px; line-height:1.5;">{d_collect}</div>
+                </div>
+                <div style="background:#0D1312; border:1px solid #1E2624; border-radius:8px; padding:10px 12px;">
+                    <div style="font-family:'JetBrains Mono', monospace; color:#84A98C; font-size:9.5px; letter-spacing:1.1px; margin-bottom:4px;">SAMPLE &amp; CONTEXT</div>
+                    <div style="color:#E6ECEA; font-size:13px; line-height:1.5;">{s_context}</div>
+                </div>
+                <div style="background:#0D1312; border:1px solid #1E2624; border-radius:8px; padding:10px 12px;">
+                    <div style="font-family:'JetBrains Mono', monospace; color:#84A98C; font-size:9.5px; letter-spacing:1.1px; margin-bottom:4px;">ANALYTICAL TECHNIQUES</div>
+                    <div style="color:#E6ECEA; font-size:13px; line-height:1.5;">{a_tech}</div>
+                </div>
+            </div>
+            <div style="font-size:13.2px; line-height:1.62;">
+                {strength_html}
+                {limit_html}
+                {suit_html}
+            </div>
+            {ev_pills}
+        </div>
+        """)
+
+
+# ==================================================
+# 06. THEORETICAL FRAMEWORK ASSESSMENTS
+# ==================================================
+
+theo_assessments = active_report.get("theoretical_framework_assessments")
+if isinstance(theo_assessments, list) and theo_assessments:
+    section_header(
+        "06",
+        "Theoretical Framework Assessments",
+        "Evaluation of explicitly stated theories versus inferred conceptual framing across each study.",
+    )
+
+    t_cols = st.columns(2, gap="medium")
+    for idx, ta in enumerate(theo_assessments):
+        if not isinstance(ta, dict):
+            continue
+        p_title = str(ta.get("paper_title") or f"Study {idx + 1}")
+        prov_str = str(ta.get("framework_provenance") or "Not Explicitly Stated")
+        prov_badge = _theory_provenance_badge(prov_str)
+
+        frameworks_list = ta.get("stated_frameworks") if isinstance(ta.get("stated_frameworks"), list) else []
+        frameworks_clean = [str(f).strip() for f in frameworks_list if str(f).strip()]
+        frameworks_text = html.escape(", ".join(frameworks_clean)) if frameworks_clean else "None explicitly stated"
+
+        how_applied = html.escape(str(ta.get("how_theory_is_applied") or "").strip())
+        role_rel = html.escape(str(ta.get("role_in_relationships") or "").strip())
+        theo_contrib = html.escape(str(ta.get("theoretical_contributions") or "").strip())
+        ev_pills = _render_evidence_pills(ta.get("evidence_references", []), p_title)
+
+        inferred_caution = ""
+        if "inferred" in prov_str.lower():
+            inferred_caution = """
+            <div style="
+                background:rgba(197, 160, 89, 0.08);
+                border:1px solid rgba(197, 160, 89, 0.28);
+                border-radius:6px;
+                padding:6px 10px;
+                color:#C5A059;
+                font-size:11.5px;
+                margin-bottom:10px;">
+                Note: Conceptual framing inferred from study design; not explicitly named as a formal theory by the authors.
+            </div>
+            """
+
+        rows_html = ""
+        if how_applied and how_applied != "Not clearly reported in the supplied manuscript":
+            rows_html += f"<div style='margin-bottom:7px;'><strong style='color:#84A98C; font-family:\"JetBrains Mono\",monospace; font-size:10px;'>APPLICATION:</strong> <span style='color:#E6ECEA;'>{how_applied}</span></div>"
+        if role_rel and role_rel != "Not clearly reported in the supplied manuscript":
+            rows_html += f"<div style='margin-bottom:7px;'><strong style='color:#84A98C; font-family:\"JetBrains Mono\",monospace; font-size:10px;'>ROLE IN RELATIONSHIPS:</strong> <span style='color:#CBD5E1;'>{role_rel}</span></div>"
+        if theo_contrib:
+            rows_html += f"<div><strong style='color:#10B981; font-family:\"JetBrains Mono\",monospace; font-size:10px;'>THEORETICAL CONTRIBUTION:</strong> <span style='color:#E6ECEA;'>{theo_contrib}</span></div>"
+
+        with t_cols[idx % 2]:
+            render_html(f"""
+            <div style="
+                background:#111716;
+                border:1px solid #24332F;
+                border-top:2px solid #C5A059;
+                border-radius:12px;
+                padding:18px 20px;
+                margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
+                    <div style="
+                        font-family:'Cormorant Garamond', Georgia, serif;
+                        color:#F4F1EA;
+                        font-size:20px;
+                        font-weight:600;
+                        line-height:1.25;">
+                        {html.escape(p_title)}
+                    </div>
+                    <div>{prov_badge}</div>
+                </div>
+                {inferred_caution}
+                <div style="
+                    background:#0D1312;
+                    border-left:2px solid #C5A059;
+                    padding:8px 12px;
+                    border-radius:0 8px 8px 0;
+                    margin-bottom:10px;">
+                    <span style="font-family:'JetBrains Mono', monospace; color:#C5A059; font-size:9.5px; letter-spacing:1.1px; display:block; margin-bottom:2px;">
+                        IDENTIFIED FRAMEWORKS
+                    </span>
+                    <span style="color:#F8FAFC; font-size:13.5px; font-weight:600;">{frameworks_text}</span>
+                </div>
+                <div style="font-size:13px; line-height:1.6;">
+                    {rows_html}
+                </div>
+                {ev_pills}
+            </div>
+            """)
+
+
+# ==================================================
+# 07. WHAT STUDENTS CAN LEARN FROM THESE STUDIES
+# ==================================================
+
+slg = active_report.get("student_learning_guide")
+if isinstance(slg, dict) and any(str(v or "").strip() for v in slg.values()):
+    section_header(
+        "07",
+        "What Students Can Learn From These Studies",
+        "Plain-language comparative synthesis highlighting key takeaways, methodological choices, and open boundaries.",
+    )
+
+    guide_items = [
+        ("WHAT BOTH STUDIES TEACH", slg.get("what_both_studies_teach"), "#10B981"),
+        ("KEY SIMILARITIES EXPLAINED", slg.get("key_similarities_explained"), "#38BDF8"),
+        ("KEY DIFFERENCES EXPLAINED", slg.get("key_differences_explained"), "#C5A059"),
+        ("UNDERSTANDING METHODOLOGICAL CHOICES", slg.get("understanding_methodological_choices"), "#84A98C"),
+        ("WHAT REMAINS UNCERTAIN", slg.get("what_remains_uncertain"), "#FB7185"),
+        ("LESSONS FOR FUTURE RESEARCH", slg.get("lessons_for_future_research"), "#10B981"),
+    ]
+    populated_guide = [(lbl, str(val).strip(), acc) for lbl, val, acc in guide_items if str(val or "").strip()]
+
+    g_cols = st.columns(2, gap="medium")
+    for idx, (label, text_val, accent_hex) in enumerate(populated_guide):
+        with g_cols[idx % 2]:
+            render_html(f"""
+            <div class="lv-card" style="
+                padding:18px 20px;
+                margin-bottom:12px;
+                border-left:3px solid {accent_hex};">
+                <div style="
+                    font-family:'JetBrains Mono', monospace;
+                    color:{accent_hex};
+                    font-size:10.5px;
+                    letter-spacing:1.4px;
+                    font-weight:700;
+                    margin-bottom:8px;">
+                    {html.escape(label)}
+                </div>
+                <div style="color:#E6ECEA; font-size:13.8px; line-height:1.65;">
+                    {html.escape(text_val)}
+                </div>
+            </div>
+            """)
+
+
+# ==================================================
+# 08. RESEARCH IMPLICATIONS & FUTURE DIRECTIONS
+# ==================================================
+
+ri = active_report.get("research_implications")
+if isinstance(ri, dict):
+    combined_c = str(ri.get("combined_contribution") or "").strip()
+    unresolved_q = [str(q).strip() for q in (ri.get("unresolved_questions") or []) if str(q).strip()] if isinstance(ri.get("unresolved_questions"), list) else []
+    future_dir = [str(d).strip() for d in (ri.get("future_research_directions") or []) if str(d).strip()] if isinstance(ri.get("future_research_directions"), list) else []
+
+    if combined_c or unresolved_q or future_dir:
+        section_header(
+            "08",
+            "Research Implications & Future Directions",
+            "Collective scholarly contribution, unresolved empirical questions, and next-step directions grounded in this cohort.",
+        )
+
+        if combined_c:
+            render_html(f"""
+            <div style="
+                background:#111716;
+                border:1px solid #24332F;
+                border-left:3px solid #10B981;
+                border-radius:12px;
+                padding:18px 22px;
+                margin-bottom:14px;">
+                <div style="
+                    font-family:'JetBrains Mono', monospace;
+                    color:#10B981;
+                    font-size:10.5px;
+                    letter-spacing:1.6px;
+                    font-weight:700;
+                    margin-bottom:8px;">
+                    COMBINED CONTRIBUTION
+                </div>
+                <div style="color:#F8FAFC; font-size:14.2px; line-height:1.7;">
+                    {html.escape(combined_c)}
+                </div>
+            </div>
+            """)
+
+        imp_c1, imp_c2 = st.columns(2, gap="large")
+        with imp_c1:
+            if unresolved_q:
+                render_html("""
+                <div style="
+                    font-family:'JetBrains Mono', monospace;
+                    color:#C5A059;
+                    font-size:11px;
+                    letter-spacing:1.6px;
+                    margin-bottom:10px;">
+                    UNRESOLVED QUESTIONS
+                </div>
+                """)
+                for idx, uq in enumerate(unresolved_q, start=1):
+                    render_html(f"""
+                    <div style="
+                        background:#111716;
+                        border:1px solid #24332F;
+                        border-left:2px solid #C5A059;
+                        border-radius:10px;
+                        padding:13px 16px;
+                        margin-bottom:10px;
+                        color:#E6ECEA;
+                        font-size:13.5px;
+                        line-height:1.6;">
+                        <span style="font-family:'JetBrains Mono', monospace; color:#C5A059; font-size:11px; margin-right:8px;">
+                            [UQ{idx:02d}]
+                        </span>
+                        {html.escape(uq)}
+                    </div>
+                    """)
+
+        with imp_c2:
+            if future_dir:
+                render_html("""
+                <div style="
+                    font-family:'JetBrains Mono', monospace;
+                    color:#10B981;
+                    font-size:11px;
+                    letter-spacing:1.6px;
+                    margin-bottom:10px;">
+                    FUTURE RESEARCH DIRECTIONS
+                </div>
+                """)
+                for idx, fd in enumerate(future_dir, start=1):
+                    render_html(f"""
+                    <div style="
+                        background:#111716;
+                        border:1px solid #24332F;
+                        border-left:2px solid #10B981;
+                        border-radius:10px;
+                        padding:13px 16px;
+                        margin-bottom:10px;
+                        color:#E6ECEA;
+                        font-size:13.5px;
+                        line-height:1.6;">
+                        <span style="font-family:'JetBrains Mono', monospace; color:#10B981; font-size:11px; margin-right:8px;">
+                            [FD{idx:02d}]
+                        </span>
+                        {html.escape(fd)}
+                    </div>
+                    """)
