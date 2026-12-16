@@ -14,8 +14,8 @@ def render_html(markup: str) -> None:
 def render_sidebar() -> None:
     """
     Renders a responsive floating glass top navigation bar:
-    - Desktop (> 768px): Brand + 5 inline links (Overview, Library, Intelligence, Compare, Gaps) + Reset + Sign in/out
-    - Mobile (<= 768px): Compact single-row Brand + '☰ Menu' popover + Sign in/out
+    - Desktop (> 768px): Brand + 5 inline links + Reset + Sign in & Register (for Guests) or Sign out (for Users)
+    - Mobile (<= 768px): Compact single-row Brand + '☰ Menu' popover + Sign in / Register
     """
     papers = st.session_state.get("research_papers", [])
     user = get_current_user()
@@ -23,10 +23,17 @@ def render_sidebar() -> None:
     logo_svg = get_icon("logo", size=20)
 
     with st.container(border=True):
-        c_brand, c_ov, c_lib, c_int, c_cmp, c_gap, c_reset, c_mob_menu, c_auth = st.columns(
-            [1.65, 0.82, 0.76, 0.92, 0.82, 0.72, 0.72, 0.05, 0.92],
-            vertical_alignment="center",
-        )
+        if is_guest:
+            c_brand, c_ov, c_lib, c_int, c_cmp, c_gap, c_reset, c_mob_menu, c_signin, c_reg = st.columns(
+                [1.55, 0.78, 0.72, 0.88, 0.78, 0.68, 0.68, 0.05, 0.78, 0.82],
+                vertical_alignment="center",
+            )
+        else:
+            c_brand, c_ov, c_lib, c_int, c_cmp, c_gap, c_reset, c_mob_menu, c_signout = st.columns(
+                [1.65, 0.82, 0.76, 0.92, 0.82, 0.72, 0.72, 0.05, 0.92],
+                vertical_alignment="center",
+            )
+
         with c_brand:
             user_tag = "Guest" if is_guest else html.escape(user.get("name", "Researcher"))
             render_html(f"""
@@ -54,7 +61,7 @@ def render_sidebar() -> None:
             </div>
             """)
 
-        # Desktop direct navigation links (cols 2..6)
+        # Desktop direct navigation links
         with c_ov:
             st.page_link("app.py", label="Overview", use_container_width=True)
         with c_lib:
@@ -66,13 +73,13 @@ def render_sidebar() -> None:
         with c_gap:
             st.page_link("pages/4_Research_Gap_Explorer.py", label="Gaps", use_container_width=True)
 
-        # Desktop Reset button (col 7 — hidden on mobile via CSS)
+        # Desktop Reset button
         with c_reset:
             if st.button("Reset", key="desk_reset_ws", use_container_width=True):
                 reset_workspace_data()
                 st.rerun()
 
-        # Mobile-only popover menu (col 8 — hidden on desktop via CSS)
+        # Mobile-only popover menu
         with c_mob_menu:
             with st.popover("☰ Menu"):
                 st.page_link("app.py", label="Overview", use_container_width=True)
@@ -85,16 +92,26 @@ def render_sidebar() -> None:
                     reset_workspace_data()
                     st.rerun()
 
-        # Auth button (col 9 — visible on both Desktop & Mobile)
-        with c_auth:
-            if is_guest:
-                if st.button("Sign in", key="top_sign_in", type="primary", use_container_width=True):
+        # Auth actions
+        if is_guest:
+            with c_signin:
+                if st.button("Sign in", key="top_sign_in", use_container_width=True):
                     logout_user()
+                    st.session_state["auth_default_tab"] = "signin"
                     try:
                         st.switch_page("app.py")
                     except Exception:
                         st.rerun()
-            else:
+            with c_reg:
+                if st.button("Register", key="top_register", type="primary", use_container_width=True):
+                    logout_user()
+                    st.session_state["auth_default_tab"] = "register"
+                    try:
+                        st.switch_page("app.py")
+                    except Exception:
+                        st.rerun()
+        else:
+            with c_signout:
                 if st.button("Sign out", key="top_sign_out", type="primary", use_container_width=True):
                     logout_user()
                     try:
