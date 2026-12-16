@@ -692,3 +692,327 @@ def _normalize_comparative_analysis(
         "establish causality. Verify critical claims against the original publications."
     )
     return data
+
+
+def ask_paper_question(paper: dict[str, Any], question: str) -> dict[str, Any]:
+    """
+    Answers a targeted research question grounded strictly in a single paper's
+    page-indexed text, returning inline [Page N] citations and verbatim quotes.
+    """
+    clean_q = (question or "").strip()
+    if not clean_q:
+        raise AIEngineError("Please enter a question about the selected manuscript.")
+
+    client = _get_client()
+    bounded_text = _truncate_corpus_text(paper.get("full_text", ""), max_chars=90000)
+
+    prompt = f"""
+You are a rigorous academic research assistant. Answer the researcher's question strictly
+using the page-indexed manuscript text below. Never fabricate page numbers or quotes.
+If the manuscript does not contain the answer, state that clearly.
+
+Paper Title: {paper.get('title', paper.get('name'))}
+Researcher Question: {clean_q}
+
+Return valid JSON matching this exact schema:
+{{
+  "direct_answer": "Clear, scholarly 2-5 sentence answer citing page numbers inline like [Page 4].",
+  "confidence": "High | Medium | Not Addressed in Text",
+  "supporting_citations": [
+    {{
+      "page": 1,
+      "quote": "Short verbatim excerpt or data point from the manuscript supporting the answer"
+    }}
+  ]
+}}
+
+PAPER TEXT:
+{bounded_text}
+"""
+    result = _generate_structured_json(client, prompt, temperature=0.15)
+    result["question"] = clean_q
+    result["answered_at"] = datetime.now(timezone.utc).strftime("%H:%M UTC")
+    return result
+
+
+def explore_research_gaps(
+    papers: list[dict[str, Any]],
+    existing_analyses: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """
+    Synthesizes across the entire uploaded corpus to surface underexplored research areas,
+    systemic limitations, comparability-checked contradictions, student-scoped proposals,
+    and a concept-relationship network.
+    """
+    if len(papers) < 2:
+        raise AIEngineError("Upload at least two papers to discover cross-corpus research gaps.")
+
+    client = _get_client()
+    per_paper_budget = max(9000, int(78000 / len(papers)))
+    evidence_budget = max(1400, int(per_paper_budget * 0.32))
+    synthesized_count = 0
+
+    corpus_summary = []
+    for p in papers:
+        pid = p.get("id", "")
+        analysis = existing_analyses.get(pid)
+        entry: dict[str, Any] = {
+            "title": p.get("title", p.get("name")),
+            "authors": p.get("authors", "Unspecified"),
+            "page_count": p.get("page_count", 0),
+        }
+        if isinstance(analysis, dict) and analysis:
+            synthesized_count += 1
+            entry["summary"] = analysis.get("executive_summary")
+            entry["methodology"] = analysis.get("methodology")
+            entry["findings"] = analysis.get("key_findings")
+            entry["limitations"] = analysis.get("limitations")
+            entry["concepts"] = [
+                c.get("term") for c in analysis.get("key_concepts", []) if isinstance(c, dict)
+            ]
+            raw_ev = analysis.get("page_evidence")
+            if isinstance(raw_ev, list) and raw_ev:
+                bounded_ev = []
+                used = 0
+                for ev in raw_ev:
+                    if not isinstance(ev, dict):
+                        continue
+                    item = {
+                        "page": ev.get("page"),
+                        "claim": str(ev.get("claim") or "")[:300],
+                        "quote": str(ev.get("quote") or "")[:300],
+                    }
+                    sz = len(json.dumps(item))
+                    if used + sz > evidence_budget:
+                        break
+                    bounded_ev.append(item)
+                    used += sz
+                if bounded_ev:
+                    entry["page_evidence"] = bounded_ev
+        else:
+            entry["excerpt"] = _truncate_corpus_text(p.get("full_text", ""), max_chars=per_paper_budget)
+        corpus_summary.append(entry)
+
+    indexed_only_count = max(len(papers) - synthesized_count, 0)
+
+    prompt = f"""
+You are a principal investigator and university research mentor identifying high-impact research gaps
+across a body of {len(papers)} scholarly publications ({synthesized_count} deeply synthesized, {indexed_only_count} full-text indexed).
+
+STRICT EVIDENCE & EPISTEMIC GROUNDING RULES:
+1. NEVER fabricate manuscript evidence, quotations, or page numbers. Only include `[Page N]` in `source_papers` when verified in the supplied `page_evidence` or `[Page N]` text markers.
+2. Distinguish `evidence_basis` accurately:
+   - Use `"Author-Reported Limitation"` ONLY when an author explicitly acknowledges the limitation or future gap in their manuscript.
+   - Use `"Cross-Study Inference"` when the gap or limitation is inferred by comparing patterns across multiple papers.
+   - Use `"Uncertain / Mixed Provenance"` if the distinction cannot be established reliably.
+3. CONTRADICTION VALIDATION: Before labeling findings as contradictory, evaluate whether the studies examine comparable variables/constructs, outcome measures, populations, and research contexts. Classify `comparability_check` strictly as one of:
+   - `"Genuine Conflicting Empirical Findings"`
+   - `"Different Constructs or Outcome Measures"`
+   - `"Context-Dependent Findings"`
+   - `"Insufficient Evidence for Direct Contradiction"`
+4. REALISTIC STUDENT PROPOSALS: Classify `student_scope` strictly as one of:
+   - `"Course Project"`
+   - `"Undergraduate Thesis"`
+   - `"Master's Thesis"`
+   - `"Doctoral / Advanced Research"`
+   Keep feasibility notes realistic for that academic tier.
+
+Return a valid JSON object matching this exact schema:
+{{
+  "landscape_summary": "3-4 sentence strategic assessment of the collective maturity and blind spots of this literature corpus.",
+  "underexplored_areas": [
+    {{
+      "title": "Concise title of the research gap",
+      "severity": "High | Medium",
+      "evidence_basis": "Author-Reported Limitation | Cross-Study Inference | Uncertain / Mixed Provenance",
+      "description": "Detailed explanation of what remains unstudied or unresolved across these papers",
+      "supporting_evidence": "Which papers expose this boundary and why",
+      "source_papers": ["Paper Title (Page N if verified)"],
+      "student_explanation": "Accessible explanation of why this gap matters to students and researchers"
+    }}
+  ],
+  "systemic_limitations": [
+    {{
+      "theme": "Recurring methodological or data limitation across the corpus",
+      "evidence_basis": "Author-Reported Limitation | Cross-Study Inference | Uncertain / Mixed Provenance",
+      "affected_papers": ["Titles of papers exhibiting this limitation"],
+      "source_papers": ["Paper Title (Page N if verified)"],
+      "impact": "How this constrains external validity or practical deployment",
+      "student_explanation": "Plain-language explanation of how this limitation affects study conclusions"
+    }}
+  ],
+  "contradictions": [
+    {{
+      "topic": "Point of contention or apparent divergence",
+      "perspectives": "How different papers in the corpus differ",
+      "comparability_check": "Genuine Conflicting Empirical Findings | Different Constructs or Outcome Measures | Context-Dependent Findings | Insufficient Evidence for Direct Contradiction",
+      "shared_constructs": "Variables or constructs shared across the compared papers",
+      "differing_contexts": "Differences in sample, setting, methodology, or measurement scale",
+      "interpretation": "Balanced synthesis explaining whether this is a true conflict or context/measure difference"
+    }}
+  ],
+  "future_opportunities": [
+    {{
+      "proposal_title": "Actionable follow-up research study title",
+      "research_question": "Specific, testable research question",
+      "research_objective": "Clear operational goal of the proposed study",
+      "proposed_methodology": "Recommended study design, dataset, or analytical approach",
+      "data_requirements": "Specific datasets, sample sizes, or instruments needed",
+      "feasibility_notes": "Realistic resource, time, and ethical/practical considerations",
+      "student_scope": "Course Project | Undergraduate Thesis | Master's Thesis | Doctoral / Advanced Research",
+      "expected_impact": "Scientific or practical significance"
+    }}
+  ],
+  "topic_network": {{
+    "nodes": [
+      {{"id": "Core Topic or Gap Name", "category": "Core Theme | Methodology | Research Gap", "weight": 10}}
+    ],
+    "edges": [
+      {{"source": "Node ID 1", "target": "Node ID 2", "relation": "addresses | limited_by | reveals_gap"}}
+    ]
+  }}
+}}
+
+CORPUS INTELLIGENCE:
+{json.dumps(corpus_summary, indent=2)}
+"""
+
+    result = _generate_structured_json(client, prompt, temperature=0.3)
+    result = _normalize_research_gaps(result, papers, synthesized_count)
+    result["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    result["corpus_size"] = len(papers)
+    return result
+
+
+def _normalize_research_gaps(
+    raw_result: dict[str, Any],
+    papers: list[dict[str, Any]] | None = None,
+    synthesized_count: int | None = None,
+) -> dict[str, Any]:
+    """
+    Validates and normalizes both legacy and upgraded provenance/student fields
+    in research gap reports so older cached reports and fresh scans render cleanly.
+    """
+    data = dict(raw_result or {})
+    total_pubs = len(papers) if isinstance(papers, list) else int(data.get("corpus_size") or 0)
+    syn_pubs = int(synthesized_count) if synthesized_count is not None else 0
+    idx_pubs = max(total_pubs - syn_pubs, 0)
+
+    data["landscape_summary"] = str(data.get("landscape_summary") or "")
+
+    # Normalize underexplored_areas
+    raw_gaps = data.get("underexplored_areas")
+    if not isinstance(raw_gaps, list):
+        raw_gaps = []
+    norm_gaps = []
+    for g in raw_gaps:
+        if not isinstance(g, dict):
+            continue
+        sp = g.get("source_papers")
+        if not isinstance(sp, list):
+            sp = []
+        norm_gaps.append(
+            {
+                "title": str(g.get("title") or "Unexplored Research Frontier"),
+                "severity": str(g.get("severity") or "High"),
+                "evidence_basis": str(g.get("evidence_basis") or "Uncertain / Mixed Provenance"),
+                "description": str(g.get("description") or ""),
+                "supporting_evidence": str(g.get("supporting_evidence") or ""),
+                "source_papers": [str(s) for s in sp if str(s).strip()],
+                "student_explanation": str(g.get("student_explanation") or ""),
+            }
+        )
+    data["underexplored_areas"] = norm_gaps
+
+    # Normalize systemic_limitations
+    raw_lims = data.get("systemic_limitations")
+    if not isinstance(raw_lims, list):
+        raw_lims = []
+    norm_lims = []
+    for lim in raw_lims:
+        if not isinstance(lim, dict):
+            continue
+        aff = lim.get("affected_papers") if isinstance(lim.get("affected_papers"), list) else []
+        sp = lim.get("source_papers") if isinstance(lim.get("source_papers"), list) else []
+        norm_lims.append(
+            {
+                "theme": str(lim.get("theme") or "Recurring Limitation"),
+                "evidence_basis": str(lim.get("evidence_basis") or "Uncertain / Mixed Provenance"),
+                "affected_papers": [str(a) for a in aff if str(a).strip()],
+                "source_papers": [str(s) for s in sp if str(s).strip()],
+                "impact": str(lim.get("impact") or ""),
+                "student_explanation": str(lim.get("student_explanation") or ""),
+            }
+        )
+    data["systemic_limitations"] = norm_lims
+
+    # Normalize contradictions
+    raw_cons = data.get("contradictions")
+    if not isinstance(raw_cons, list):
+        raw_cons = []
+    norm_cons = []
+    for c in raw_cons:
+        if not isinstance(c, dict):
+            continue
+        norm_cons.append(
+            {
+                "topic": str(c.get("topic") or "Cross-Study Divergence"),
+                "perspectives": str(c.get("perspectives") or ""),
+                "comparability_check": str(
+                    c.get("comparability_check") or "Insufficient Evidence for Direct Contradiction"
+                ),
+                "shared_constructs": str(c.get("shared_constructs") or ""),
+                "differing_contexts": str(c.get("differing_contexts") or ""),
+                "interpretation": str(c.get("interpretation") or ""),
+            }
+        )
+    data["contradictions"] = norm_cons
+
+    # Normalize future_opportunities
+    raw_opps = data.get("future_opportunities")
+    if not isinstance(raw_opps, list):
+        raw_opps = []
+    norm_opps = []
+    for opp in raw_opps:
+        if not isinstance(opp, dict):
+            continue
+        norm_opps.append(
+            {
+                "proposal_title": str(opp.get("proposal_title") or "Follow-Up Research Study"),
+                "research_question": str(opp.get("research_question") or ""),
+                "research_objective": str(opp.get("research_objective") or ""),
+                "proposed_methodology": str(opp.get("proposed_methodology") or ""),
+                "data_requirements": str(opp.get("data_requirements") or ""),
+                "feasibility_notes": str(opp.get("feasibility_notes") or ""),
+                "student_scope": str(opp.get("student_scope") or "Master's Thesis"),
+                "expected_impact": str(opp.get("expected_impact") or ""),
+            }
+        )
+    data["future_opportunities"] = norm_opps
+
+    # Preserve topic_network
+    net = data.get("topic_network")
+    if not isinstance(net, dict):
+        net = {"nodes": [], "edges": []}
+    data["topic_network"] = {
+        "nodes": net.get("nodes") if isinstance(net.get("nodes"), list) else [],
+        "edges": net.get("edges") if isinstance(net.get("edges"), list) else [],
+    }
+
+    existing_scope = data.get("corpus_scope") if isinstance(data.get("corpus_scope"), dict) else {}
+    data["corpus_scope"] = {
+        "publication_count": int(existing_scope.get("publication_count") or total_pubs),
+        "synthesized_count": int(existing_scope.get("synthesized_count") or syn_pubs),
+        "indexed_only_count": int(existing_scope.get("indexed_only_count") or idx_pubs),
+        "scope_limitation": str(
+            existing_scope.get("scope_limitation")
+            or f"Findings reflect only the {total_pubs} uploaded publication(s) in this workspace and cannot establish the absence of studies across the broader academic literature."
+        ),
+    }
+    data["interpretation_disclaimer"] = (
+        "Findings are generated from the currently selected literature corpus. "
+        "Author-reported limitations are distinct from AI-inferred research opportunities, "
+        "and a small corpus cannot establish the absence of research across an entire academic field. "
+        "Verify critical claims against the original manuscripts."
+    )
+    return data
