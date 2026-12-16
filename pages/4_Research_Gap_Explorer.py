@@ -1,7 +1,7 @@
 """
 ResearchLens AI — Module 04: Research Gap Explorer.
-Cross-corpus frontier discovery, systemic limitation detection, empirical contradiction
-mapping, and interactive Plotly topic relationship network visualization.
+Cross-corpus frontier discovery, systemic limitation detection, validated empirical contradiction
+analysis, student-oriented research proposals, and interactive Plotly topic network visualization.
 """
 
 import html
@@ -43,6 +43,98 @@ render_sidebar()
 
 
 # ==================================================
+# HELPER: PROVENANCE, COMPARABILITY & SCOPE BADGES
+# ==================================================
+
+def _provenance_badge(evidence_basis: str) -> str:
+    """Returns a distinct visual badge distinguishing author-reported vs. inferred claims."""
+    basis = str(evidence_basis or "").strip()
+    lower = basis.lower()
+    if "author-reported" in lower:
+        return status_badge("Author-Reported Limitation", "emerald")
+    if "cross-study" in lower:
+        return status_badge("Cross-Study Inference", "blue")
+    if basis:
+        return status_badge(basis, "muted")
+    return ""
+
+
+def _comparability_badge(comparability_check: str) -> tuple[str, str]:
+    """
+    Returns (badge_html, border_color) distinguishing true empirical contradictions
+    from construct/context differences or insufficient evidence.
+    """
+    check = str(comparability_check or "").strip()
+    lower = check.lower()
+    if "genuine" in lower or "conflicting empirical" in lower:
+        return status_badge(check, "rose"), "#FB7185"
+    if "context-dependent" in lower:
+        return status_badge(check, "gold"), "#C5A059"
+    if "different constructs" in lower or "outcome measures" in lower:
+        return status_badge(check, "blue"), "#38BDF8"
+    if check:
+        return status_badge(check, "muted"), "#64748B"
+    return "", "#C5A059"
+
+
+def _student_scope_badge(student_scope: str) -> str:
+    """Returns a clear academic level badge for student research proposals."""
+    scope = str(student_scope or "").strip()
+    lower = scope.lower()
+    if "course" in lower:
+        return status_badge(scope, "emerald")
+    if "undergraduate" in lower:
+        return status_badge(scope, "blue")
+    if "master" in lower:
+        return status_badge(scope, "gold")
+    if "doctoral" in lower or "advanced" in lower:
+        return status_badge(scope, "rose")
+    if scope:
+        return status_badge(scope, "muted")
+    return ""
+
+
+def _render_source_pills(source_papers: list) -> str:
+    """Renders verified source paper & page reference pills without inventing citations."""
+    if not isinstance(source_papers, list):
+        return ""
+    valid_sources = [str(s).strip() for s in source_papers if str(s).strip()]
+    if not valid_sources:
+        return ""
+    pills = "".join(
+        f"""
+        <span style="
+            display:inline-block;
+            background:#161F1D;
+            border:1px solid #2F5247;
+            color:#84A98C;
+            font-family:'JetBrains Mono', monospace;
+            font-size:10px;
+            padding:3px 8px;
+            border-radius:5px;
+            margin:4px 5px 0 0;">
+            {html.escape(src)}
+        </span>
+        """
+        for src in valid_sources
+    )
+    return f"""
+    <div style="margin-top:8px;">
+        <span style="
+            font-family:'JetBrains Mono', monospace;
+            color:#6E827B;
+            font-size:9.5px;
+            letter-spacing:1.1px;
+            display:block;
+            margin-bottom:2px;">
+            SOURCE PAPERS &amp; PAGE REFERENCES
+        </span>
+        {pills}
+    </div>
+    """
+
+
+# ==================================================
 # HELPER: INTERACTIVE TOPIC TOPOLOGY GRAPH
 # ==================================================
 
@@ -59,7 +151,6 @@ def _build_topic_network_figure(network_data: dict) -> go.Figure | None:
     node_ids = [str(n.get("id", f"Node {i}")) for i, n in enumerate(nodes)]
     node_count = len(node_ids)
 
-    # Deterministic concentric-elliptical layout for crisp legibility without external physics libs
     positions: dict[str, tuple[float, float]] = {}
     for idx, node in enumerate(nodes):
         nid = str(node.get("id", f"Node {idx}"))
@@ -69,7 +160,6 @@ def _build_topic_network_figure(network_data: dict) -> go.Figure | None:
         radius_y = 1.15 if "Gap" in cat else (0.85 if "Method" in cat else 0.62)
         positions[nid] = (radius_x * math.cos(angle), radius_y * math.sin(angle))
 
-    # Build edge segments
     edge_x: list[float | None] = []
     edge_y: list[float | None] = []
     for edge in edges:
@@ -179,7 +269,7 @@ page_header(
     title="Research Gap Explorer",
     description=(
         "Synthesize across your entire literature repository to detect underexplored problem spaces, "
-        "recurring methodological limitations, empirical contradictions, and future study vectors."
+        "recurring methodological limitations, empirical contradictions, and student-scoped study proposals."
     ),
     banner_variant="gaps",
 )
@@ -266,7 +356,7 @@ if not gap_report:
 
 
 # ==================================================
-# 02. FRONTIER TELEMETRY & LANDSCAPE OVERVIEW
+# 02. FRONTIER TELEMETRY, CORPUS SCOPE & EPISTEMIC NOTE
 # ==================================================
 
 underexplored = gap_report.get("underexplored_areas", [])
@@ -287,7 +377,7 @@ with m4:
 section_header(
     "02",
     "Literature Landscape & Topic Topology",
-    "Macro-level maturity assessment and conceptual network connecting themes and gaps.",
+    "Macro-level maturity assessment, corpus boundary telemetry, and conceptual network.",
 )
 
 safe_landscape = html.escape(str(gap_report.get("landscape_summary", "")))
@@ -300,7 +390,7 @@ render_html(f"""
     border-left:3px solid #C5A059;
     border-radius:12px;
     padding:20px 24px;
-    margin-bottom:18px;">
+    margin-bottom:14px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <span style="
             font-family:'JetBrains Mono', monospace;
@@ -323,6 +413,76 @@ render_html(f"""
 </div>
 """)
 
+# Corpus Scope & Epistemic Note (shown when present in report, preserving legacy compatibility)
+corpus_scope = gap_report.get("corpus_scope")
+disclaimer_raw = str(gap_report.get("interpretation_disclaimer") or "").strip()
+
+if isinstance(corpus_scope, dict) and corpus_scope:
+    pub_count = int(corpus_scope.get("publication_count", gap_report.get("corpus_size", len(papers))) or 0)
+    syn_count = int(corpus_scope.get("synthesized_count", 0) or 0)
+    idx_count = int(corpus_scope.get("indexed_only_count", max(pub_count - syn_count, 0)) or 0)
+    scope_lim = html.escape(str(corpus_scope.get("scope_limitation") or "").strip())
+
+    scope_note_html = (
+        f'<div style="color:#94A3B8; font-size:13px; line-height:1.6; margin-top:8px;">{scope_lim}</div>'
+        if scope_lim
+        else ""
+    )
+
+    render_html(f"""
+    <div style="
+        background:#0D1312;
+        border:1px solid #24332F;
+        border-radius:10px;
+        padding:14px 18px;
+        margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <span style="
+                font-family:'JetBrains Mono', monospace;
+                color:#84A98C;
+                font-size:10.5px;
+                letter-spacing:1.5px;
+                font-weight:700;">
+                CORPUS SCOPE TELEMETRY
+            </span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                {status_badge(f"Total Publications: {pub_count}", "muted")}
+                {status_badge(f"Deeply Synthesized: {syn_count}", "emerald")}
+                {status_badge(f"Indexed Full-Text: {idx_count}", "blue")}
+            </div>
+        </div>
+        {scope_note_html}
+    </div>
+    """)
+
+if disclaimer_raw:
+    render_html(f"""
+    <div style="
+        background:rgba(16, 185, 129, 0.06);
+        border:1px solid #24332F;
+        border-left:3px solid #C5A059;
+        border-radius:10px;
+        padding:12px 16px;
+        margin-bottom:18px;
+        display:flex;
+        align-items:flex-start;
+        gap:12px;">
+        <span style="
+            font-family:'JetBrains Mono', monospace;
+            color:#C5A059;
+            font-size:10.5px;
+            font-weight:700;
+            letter-spacing:1.2px;
+            white-space:nowrap;
+            margin-top:2px;">
+            EPISTEMIC NOTE
+        </span>
+        <span style="color:#94A3B8; font-size:13px; line-height:1.55;">
+            {html.escape(disclaimer_raw)}
+        </span>
+    </div>
+    """)
+
 network_fig = _build_topic_network_figure(gap_report.get("topic_network", {}))
 if network_fig is not None:
     with st.container(border=True):
@@ -336,7 +496,7 @@ if network_fig is not None:
 section_header(
     "03",
     "Underexplored Research Areas",
-    "High-value theoretical and empirical spaces left unaddressed by existing literature.",
+    "High-value theoretical and empirical spaces left unaddressed by existing literature, tagged by evidence provenance.",
 )
 
 if underexplored:
@@ -349,8 +509,38 @@ if underexplored:
             if severity.lower() == "high"
             else status_badge(f"{severity} Priority", "emerald")
         )
+        ev_basis = str(gap.get("evidence_basis") or "").strip()
+        prov_badge = _provenance_badge(ev_basis)
+
         g_desc = html.escape(str(gap.get("description", "")))
         g_ev = html.escape(str(gap.get("supporting_evidence", "")))
+        g_student = html.escape(str(gap.get("student_explanation") or "").strip())
+        source_pills_html = _render_source_pills(gap.get("source_papers", []))
+
+        student_block_html = ""
+        if g_student:
+            student_block_html = f"""
+            <div style="
+                background:rgba(16, 185, 129, 0.06);
+                border-left:2px solid #10B981;
+                padding:9px 12px;
+                border-radius:0 8px 8px 0;
+                color:#E6ECEA;
+                font-size:12.8px;
+                line-height:1.58;
+                margin-bottom:10px;">
+                <span style="
+                    font-family:'JetBrains Mono', monospace;
+                    color:#10B981;
+                    font-size:10px;
+                    letter-spacing:1.2px;
+                    display:block;
+                    margin-bottom:3px;">
+                    WHY THIS MATTERS FOR STUDENTS
+                </span>
+                {g_student}
+            </div>
+            """
 
         with g_cols[idx % 2]:
             render_html(f"""
@@ -361,7 +551,7 @@ if underexplored:
                 border-radius:12px;
                 padding:18px 20px;
                 margin-bottom:14px;">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
                     <div style="
                         font-family:'Cormorant Garamond', Georgia, serif;
                         color:#F4F1EA;
@@ -370,11 +560,15 @@ if underexplored:
                         line-height:1.25;">
                         {g_title}
                     </div>
-                    <div style="flex-shrink:0;">{sev_badge}</div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;">
+                        {prov_badge}
+                        {sev_badge}
+                    </div>
                 </div>
                 <div style="color:#E6ECEA; font-size:13.5px; line-height:1.65; margin-bottom:12px;">
                     {g_desc}
                 </div>
+                {student_block_html}
                 <div style="
                     background:#0D1312;
                     border-left:2px solid #2F5247;
@@ -393,6 +587,7 @@ if underexplored:
                         CORPUS BOUNDARY EVIDENCE
                     </span>
                     {g_ev}
+                    {source_pills_html}
                 </div>
             </div>
             """)
@@ -407,7 +602,7 @@ else:
 section_header(
     "04",
     "Systemic Limitations & Cross-Study Contradictions",
-    "Recurring methodological bottlenecks and conflicting empirical findings across papers.",
+    "Recurring methodological bottlenecks and comparability-checked empirical divergences across papers.",
 )
 
 lim_col, con_col = st.columns(2, gap="large")
@@ -426,7 +621,14 @@ with lim_col:
     for lim in limitations:
         theme = html.escape(str(lim.get("theme", "Limitation")))
         impact = html.escape(str(lim.get("impact", "")))
+        lim_basis = str(lim.get("evidence_basis") or "").strip()
+        lim_badge = _provenance_badge(lim_basis)
+        lim_student = html.escape(str(lim.get("student_explanation") or "").strip())
+
         affected = lim.get("affected_papers", [])
+        source_papers = lim.get("source_papers") if isinstance(lim.get("source_papers"), list) else []
+        display_papers = source_papers if source_papers else affected
+
         affected_pills = "".join(
             f"""
             <span style="
@@ -439,11 +641,30 @@ with lim_col:
                 padding:3px 8px;
                 border-radius:5px;
                 margin:4px 5px 0 0;">
-                {html.escape(str(p)[:38])}
+                {html.escape(str(p)[:52])}
             </span>
             """
-            for p in affected
+            for p in display_papers
+            if str(p).strip()
         )
+
+        lim_student_html = ""
+        if lim_student:
+            lim_student_html = f"""
+            <div style="
+                background:#0D1312;
+                border-left:2px solid #10B981;
+                padding:8px 11px;
+                border-radius:0 6px 6px 0;
+                color:#CBD5E1;
+                font-size:12.5px;
+                line-height:1.55;
+                margin-bottom:8px;">
+                <strong style="color:#10B981; font-family:'JetBrains Mono', monospace; font-size:10px;">STUDENT TAKEAWAY:</strong>
+                {lim_student}
+            </div>
+            """
+
         render_html(f"""
         <div style="
             background:#111716;
@@ -451,12 +672,16 @@ with lim_col:
             border-radius:10px;
             padding:16px 18px;
             margin-bottom:12px;">
-            <div style="color:#F4F1EA; font-size:14.5px; font-weight:600; margin-bottom:6px;">
-                {theme}
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                <div style="color:#F4F1EA; font-size:14.5px; font-weight:600;">
+                    {theme}
+                </div>
+                <div>{lim_badge}</div>
             </div>
             <div style="color:#9FB0AA; font-size:13px; line-height:1.6; margin-bottom:8px;">
                 {impact}
             </div>
+            {lim_student_html}
             <div>{affected_pills}</div>
         </div>
         """)
@@ -469,27 +694,84 @@ with con_col:
         font-size:11px;
         letter-spacing:1.6px;
         margin-bottom:10px;">
-        EMPIRICAL &amp; THEORETICAL CONTRADICTIONS
+        CROSS-STUDY DIVERGENCES &amp; COMPARABILITY CHECK
     </div>
     """)
     if contradictions:
         for con in contradictions:
             topic = html.escape(str(con.get("topic", "Contested Finding")))
             perspectives = html.escape(str(con.get("perspectives", "")))
+            comp_check = str(con.get("comparability_check") or "").strip()
+            comp_badge, border_hex = _comparability_badge(comp_check)
+
+            shared_c = html.escape(str(con.get("shared_constructs") or "").strip())
+            diff_ctx = html.escape(str(con.get("differing_contexts") or "").strip())
+            interp = html.escape(str(con.get("interpretation") or "").strip())
+
+            is_insufficient = "insufficient" in comp_check.lower()
+            caution_banner = ""
+            if is_insufficient:
+                caution_banner = """
+                <div style="
+                    background:rgba(148, 163, 184, 0.08);
+                    border:1px solid rgba(148, 163, 184, 0.25);
+                    border-radius:6px;
+                    padding:6px 10px;
+                    color:#94A3B8;
+                    font-size:11.5px;
+                    margin-bottom:8px;">
+                    Note: Available corpus evidence is insufficient to confirm a direct empirical contradiction.
+                </div>
+                """
+
+            details_rows = []
+            if shared_c:
+                details_rows.append(
+                    f"<div style='margin-bottom:5px;'><strong style='color:#84A98C; font-family:\"JetBrains Mono\",monospace; font-size:10px;'>SHARED CONSTRUCTS:</strong> <span style='color:#CBD5E1;'>{shared_c}</span></div>"
+                )
+            if diff_ctx:
+                details_rows.append(
+                    f"<div style='margin-bottom:5px;'><strong style='color:#C5A059; font-family:\"JetBrains Mono\",monospace; font-size:10px;'>DIFFERING CONTEXTS:</strong> <span style='color:#CBD5E1;'>{diff_ctx}</span></div>"
+                )
+            if interp:
+                details_rows.append(
+                    f"<div><strong style='color:#10B981; font-family:\"JetBrains Mono\",monospace; font-size:10px;'>INTERPRETATION:</strong> <span style='color:#E6ECEA;'>{interp}</span></div>"
+                )
+
+            comp_block_html = ""
+            if details_rows:
+                comp_block_html = f"""
+                <div style="
+                    background:#0D1312;
+                    border-left:2px solid {border_hex};
+                    padding:9px 12px;
+                    margin-top:10px;
+                    border-radius:0 8px 8px 0;
+                    font-size:12.5px;
+                    line-height:1.55;">
+                    {''.join(details_rows)}
+                </div>
+                """
+
             render_html(f"""
             <div style="
                 background:#111716;
                 border:1px solid #24332F;
-                border-left:2px solid #C5A059;
+                border-left:3px solid {border_hex};
                 border-radius:10px;
                 padding:16px 18px;
                 margin-bottom:12px;">
-                <div style="color:#F4F1EA; font-size:14.5px; font-weight:600; margin-bottom:6px;">
-                    {topic}
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                    <div style="color:#F4F1EA; font-size:14.5px; font-weight:600;">
+                        {topic}
+                    </div>
+                    <div>{comp_badge}</div>
                 </div>
+                {caution_banner}
                 <div style="color:#E6ECEA; font-size:13px; line-height:1.65;">
                     {perspectives}
                 </div>
+                {comp_block_html}
             </div>
             """)
     else:
@@ -497,19 +779,65 @@ with con_col:
 
 
 # ==================================================
-# 05. FUTURE RESEARCH PROPOSALS & EXPORT
+# 05. STUDENT-ORIENTED FUTURE RESEARCH PROPOSALS & EXPORT
 # ==================================================
 
 section_header(
     "05",
     "Actionable Future Research Proposals",
-    "Concrete follow-up study designs synthesized from identified corpus gaps.",
+    "Concrete follow-up study designs with testable research questions, data requirements, and realistic student scope.",
 )
 
 for idx, opp in enumerate(opportunities, start=1):
     p_title = html.escape(str(opp.get("proposal_title", f"Research Proposal {idx}")))
+    p_rq = html.escape(str(opp.get("research_question") or "").strip())
+    p_obj = html.escape(str(opp.get("research_objective") or "").strip())
     p_meth = html.escape(str(opp.get("proposed_methodology", "")))
+    p_data = html.escape(str(opp.get("data_requirements") or "").strip())
+    p_feas = html.escape(str(opp.get("feasibility_notes") or "").strip())
     p_impact = html.escape(str(opp.get("expected_impact", "")))
+    p_scope = str(opp.get("student_scope") or "").strip()
+    scope_badge_html = _student_scope_badge(p_scope)
+
+    rq_block = ""
+    if p_rq:
+        rq_block = f"""
+        <div style="
+            background:#0D1312;
+            border-left:2px solid #C5A059;
+            padding:10px 14px;
+            border-radius:0 8px 8px 0;
+            margin-bottom:10px;">
+            <span style="
+                font-family:'JetBrains Mono', monospace;
+                color:#C5A059;
+                font-size:10px;
+                letter-spacing:1.2px;
+                display:block;
+                margin-bottom:3px;">
+                RESEARCH QUESTION
+            </span>
+            <div style="color:#F8FAFC; font-size:14px; font-weight:600; line-height:1.55;">
+                {p_rq}
+            </div>
+        </div>
+        """
+
+    obj_html = (
+        f"<div style='color:#E6ECEA; font-size:13.5px; line-height:1.65; margin-bottom:8px;'><strong style='color:#10B981;'>Research Objective:</strong> {p_obj}</div>"
+        if p_obj
+        else ""
+    )
+    data_html = (
+        f"<div style='color:#E6ECEA; font-size:13.5px; line-height:1.65; margin-bottom:8px;'><strong style='color:#38BDF8;'>Data Requirements:</strong> {p_data}</div>"
+        if p_data
+        else ""
+    )
+    feas_html = (
+        f"<div style='color:#CBD5E1; font-size:13px; line-height:1.6; margin-bottom:8px;'><strong style='color:#84A98C;'>Feasibility Assessment:</strong> {p_feas}</div>"
+        if p_feas
+        else ""
+    )
 
     render_html(f"""
     <div style="
@@ -518,14 +846,16 @@ for idx, opp in enumerate(opportunities, start=1):
         border-left:3px solid #10B981;
         border-radius:12px;
         padding:18px 22px;
-        margin-bottom:12px;">
-        <div style="
-            font-family:'JetBrains Mono', monospace;
-            color:#10B981;
-            font-size:10.5px;
-            letter-spacing:1.5px;
-            margin-bottom:6px;">
-            PROPOSAL 0{idx}
+        margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap;">
+            <span style="
+                font-family:'JetBrains Mono', monospace;
+                color:#10B981;
+                font-size:10.5px;
+                letter-spacing:1.5px;">
+                PROPOSAL 0{idx}
+            </span>
+            <div>{scope_badge_html}</div>
         </div>
         <div style="
             color:#F8FAFC;
@@ -534,22 +864,27 @@ for idx, opp in enumerate(opportunities, start=1):
             margin-bottom:10px;">
             {p_title}
         </div>
+        {rq_block}
+        {obj_html}
         <div style="color:#E6ECEA; font-size:13.5px; line-height:1.65; margin-bottom:8px;">
-            <strong style="color:#84A98C;">Recommended Design:</strong> {p_meth}
+            <strong style="color:#84A98C;">Recommended Methodology:</strong> {p_meth}
         </div>
+        {data_html}
+        {feas_html}
         <div style="color:#9FB0AA; font-size:13px; line-height:1.6;">
             <strong style="color:#C5A059;">Expected Impact:</strong> {p_impact}
         </div>
     </div>
     """)
 
-# Build structured CSV & Markdown exports alongside JSON
+# Build structured CSV & Markdown exports alongside Word (.doc)
 gap_csv_rows = []
 for g in underexplored:
     gap_csv_rows.append(
         {
             "Category": "Underexplored Frontier",
-            "Priority": g.get("severity", "High"),
+            "Priority_or_Scope": g.get("severity", "High"),
+            "Provenance": g.get("evidence_basis", ""),
             "Title": g.get("title", ""),
             "Details": g.get("description", ""),
             "Evidence_or_Impact": g.get("supporting_evidence", ""),
@@ -559,7 +894,8 @@ for opp in opportunities:
     gap_csv_rows.append(
         {
             "Category": "Future Research Proposal",
-            "Priority": "Actionable",
+            "Priority_or_Scope": opp.get("student_scope", "Actionable"),
+            "Provenance": opp.get("research_question", ""),
             "Title": opp.get("proposal_title", ""),
             "Details": opp.get("proposed_methodology", ""),
             "Evidence_or_Impact": opp.get("expected_impact", ""),
@@ -577,30 +913,46 @@ md_lines = [
     "## Underexplored Research Areas",
 ]
 for g in underexplored:
-    md_lines.append(f"- **{g.get('title')}** ({g.get('severity')}): {g.get('description')}")
+    basis_tag = f" [{g.get('evidence_basis')}]" if g.get("evidence_basis") else ""
+    md_lines.append(f"- **{g.get('title')}** ({g.get('severity')}{basis_tag}): {g.get('description')}")
 md_lines.append("\n## Future Research Proposals")
 for opp in opportunities:
-    md_lines.append(f"- **{opp.get('proposal_title')}**: {opp.get('proposed_methodology')} *(Impact: {opp.get('expected_impact')})*")
+    scope_tag = f" ({opp.get('student_scope')})" if opp.get("student_scope") else ""
+    rq_line = f" | *RQ:* {opp.get('research_question')}" if opp.get("research_question") else ""
+    md_lines.append(
+        f"- **{opp.get('proposal_title')}**{scope_tag}: {opp.get('proposed_methodology')}{rq_line} *(Impact: {opp.get('expected_impact')})*"
+    )
 
 # Build clean Word-compatible .doc HTML report (opens natively in Microsoft Word & Google Docs)
 doc_gaps_html = "".join(
-    f"<h3>{html.escape(str(g.get('title', '')))} ({html.escape(str(g.get('severity', '')))} Priority)</h3>"
+    f"<h3>{html.escape(str(g.get('title', '')))} ({html.escape(str(g.get('severity', '')))} Priority"
+    + (f" — {html.escape(str(g.get('evidence_basis')))}" if g.get("evidence_basis") else "")
+    + ")</h3>"
     f"<p>{html.escape(str(g.get('description', '')))}</p>"
     f"<p><em>Boundary Evidence:</em> {html.escape(str(g.get('supporting_evidence', '')))}</p>"
     for g in underexplored
 )
 doc_limits_html = "".join(
-    f"<li><strong>{html.escape(str(l.get('theme', '')))}:</strong> {html.escape(str(l.get('impact', '')))}</li>"
+    f"<li><strong>{html.escape(str(l.get('theme', '')))}</strong>"
+    + (f" <em>[{html.escape(str(l.get('evidence_basis')))}]</em>" if l.get("evidence_basis") else "")
+    + f": {html.escape(str(l.get('impact', '')))}</li>"
     for l in limitations
 )
 doc_contradictions_html = "".join(
-    f"<li><strong>{html.escape(str(c.get('topic', '')))}:</strong> {html.escape(str(c.get('perspectives', '')))}</li>"
+    f"<li><strong>{html.escape(str(c.get('topic', '')))}</strong>"
+    + (f" <em>[{html.escape(str(c.get('comparability_check')))}]</em>" if c.get("comparability_check") else "")
+    + f": {html.escape(str(c.get('perspectives', '')))}</li>"
     for c in contradictions
 ) or "<li>No direct empirical contradictions detected.</li>"
 doc_proposals_html = "".join(
-    f"<h3>{i}. {html.escape(str(opp.get('proposal_title', '')))}</h3>"
-    f"<p><strong>Recommended Design:</strong> {html.escape(str(opp.get('proposed_methodology', '')))}</p>"
-    f"<p><strong>Expected Impact:</strong> {html.escape(str(opp.get('expected_impact', '')))}</p>"
+    f"<h3>{i}. {html.escape(str(opp.get('proposal_title', '')))}"
+    + (f" ({html.escape(str(opp.get('student_scope')))})" if opp.get("student_scope") else "")
+    + "</h3>"
+    + (f"<p><strong>Research Question:</strong> {html.escape(str(opp.get('research_question')))}</p>" if opp.get("research_question") else "")
+    + f"<p><strong>Recommended Design:</strong> {html.escape(str(opp.get('proposed_methodology', '')))}</p>"
+    + (f"<p><strong>Data Requirements:</strong> {html.escape(str(opp.get('data_requirements')))}</p>" if opp.get("data_requirements") else "")
+    + (f"<p><strong>Feasibility Assessment:</strong> {html.escape(str(opp.get('feasibility_notes')))}</p>" if opp.get("feasibility_notes") else "")
+    + f"<p><strong>Expected Impact:</strong> {html.escape(str(opp.get('expected_impact', '')))}</p>"
     for i, opp in enumerate(opportunities, start=1)
 )
 
