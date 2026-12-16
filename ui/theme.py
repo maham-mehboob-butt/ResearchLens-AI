@@ -51,6 +51,13 @@ def apply_theme() -> None:
         header[data-testid="stHeader"] {
             background: transparent !important;
             height: 0px !important;
+            pointer-events: none !important;
+            z-index: -1 !important;
+        }
+
+        div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type {
+            position: relative !important;
+            z-index: 50 !important;
         }
 
         .block-container {
@@ -106,7 +113,7 @@ def apply_theme() -> None:
             background: #0C0F0E !important;
             border: 1px solid #1E2624 !important;
             border-radius: 16px !important;
-            padding: 0.85rem 1.05rem !important;
+            padding: 0.75rem 1.0rem !important;
             transition: border-color 0.2s ease;
         }
 
@@ -114,8 +121,9 @@ def apply_theme() -> None:
             border-color: rgba(16, 185, 129, 0.4) !important;
         }
 
-        /* Pill Buttons (Stripe / LaunchVault style) */
-        .stButton > button {
+        /* Pill Buttons & Popover Trigger */
+        .stButton > button,
+        div[data-testid="stPopover"] > button {
             background-color: #111615 !important;
             color: #F8FAFC !important;
             border: 1px solid #242E2B !important;
@@ -123,12 +131,13 @@ def apply_theme() -> None:
             font-family: 'Plus Jakarta Sans', sans-serif !important;
             font-weight: 600 !important;
             font-size: 0.82rem !important;
-            padding: 0.42rem 0.95rem !important;
+            padding: 0.40rem 0.92rem !important;
             white-space: nowrap !important;
             transition: all 0.18s ease !important;
         }
 
-        .stButton > button:hover {
+        .stButton > button:hover,
+        div[data-testid="stPopover"] > button:hover {
             background-color: #18211F !important;
             border-color: #10B981 !important;
             color: #FFFFFF !important;
@@ -147,13 +156,20 @@ def apply_theme() -> None:
             box-shadow: 0 0 32px rgba(16, 185, 129, 0.4) !important;
         }
 
-        /* Navigation Pill Links inside Top Bar */
+        /* Popover Menu Dark Surface */
+        div[data-testid="stPopoverBody"] {
+            background-color: #0C0F0E !important;
+            border: 1px solid #242E2B !important;
+            border-radius: 14px !important;
+            padding: 0.75rem !important;
+        }
+
+        /* Navigation Pill Links inside Top Bar & Menu */
         a[data-testid="stPageLink-NavLink"] {
             background: transparent !important;
             border: 1px solid transparent !important;
             border-radius: 999px !important;
-            padding: 0.32rem 0.7rem !important;
-            justify-content: center !important;
+            padding: 0.34rem 0.75rem !important;
             transition: all 0.18s ease !important;
         }
 
@@ -169,7 +185,7 @@ def apply_theme() -> None:
 
         a[data-testid="stPageLink-NavLink"] p {
             color: #E2E8F0 !important;
-            font-size: 0.80rem !important;
+            font-size: 0.82rem !important;
             font-weight: 600 !important;
             white-space: nowrap !important;
         }
@@ -247,7 +263,6 @@ def apply_theme() -> None:
             color: #94A3B8 !important;
         }
 
-        /* Fix white Browse/Upload button inside File Uploader & white Download buttons */
         section[data-testid="stFileUploaderDropzone"] button,
         div[data-testid="stDownloadButton"] > button {
             background-color: #111715 !important;
@@ -298,42 +313,37 @@ def apply_theme() -> None:
            ========================================================= */
         @media (max-width: 768px) {
             .block-container {
-                padding-top: 0.65rem !important;
-                padding-left: 0.9rem !important;
-                padding-right: 0.9rem !important;
+                padding-top: 0.6rem !important;
+                padding-left: 0.85rem !important;
+                padding-right: 0.85rem !important;
             }
 
-            /* Keep top navbar compact & horizontal on mobile instead of tall vertical stack */
+            /* Force the 3-column top navbar to stay on ONE single horizontal row on phones */
             div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type {
-                padding: 0.55rem 0.7rem !important;
+                padding: 0.45rem 0.65rem !important;
                 border-radius: 14px !important;
             }
 
             div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] {
                 display: flex !important;
                 flex-direction: row !important;
-                flex-wrap: wrap !important;
+                flex-wrap: nowrap !important;
                 align-items: center !important;
-                gap: 4px !important;
+                justify-content: space-between !important;
+                gap: 6px !important;
             }
 
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="column"],
             div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stColumn"] {
                 width: auto !important;
-                flex: 1 1 auto !important;
-                min-width: fit-content !important;
+                flex: 0 1 auto !important;
+                min-width: 0 !important;
             }
 
-            a[data-testid="stPageLink-NavLink"] {
-                padding: 0.25rem 0.55rem !important;
-            }
-
-            a[data-testid="stPageLink-NavLink"] p {
-                font-size: 0.73rem !important;
-            }
-
-            .stButton > button {
+            .stButton > button,
+            div[data-testid="stPopover"] > button {
                 font-size: 0.74rem !important;
-                padding: 0.34rem 0.75rem !important;
+                padding: 0.32rem 0.72rem !important;
             }
         }
         </style>

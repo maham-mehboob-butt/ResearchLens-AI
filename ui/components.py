@@ -14,21 +14,20 @@ def render_html(markup: str) -> None:
 
 def render_sidebar() -> None:
     """
-    Renders LaunchVault's signature floating top glass navigation pill bar
-    across every page.
-    - Compact horizontal layout on both Desktop and Mobile phones
-    - Displays 'Sign in' when browsing as Guest, and 'Sign out' when logged into an account
+    Renders a sleek, ultra-compact floating glass navigation bar that fits on
+    ONE single horizontal row on both Mobile phones and Desktop screens:
+    - Left: Brand Logo + User Status
+    - Center: 'Navigate' Popover Menu (Overview, Library, Intelligence, Compare, Gaps + Reset)
+    - Right: 'Sign in' (when browsing as Guest) or 'Sign out' (when signed in)
     """
     papers = st.session_state.get("research_papers", [])
     user = get_current_user()
     is_guest = not user or user.get("user_id") == "default_workspace"
-    api_configured = bool(os.getenv("GEMINI_API_KEY", "").strip())
-    dot_color = "#10B981" if api_configured else "#C5A059"
     logo_svg = get_icon("logo", size=20)
 
     with st.container(border=True):
-        c_brand, c_nav1, c_nav2, c_nav3, c_nav4, c_nav5, c_reset, c_auth = st.columns(
-            [1.45, 0.85, 0.85, 1.0, 0.9, 1.05, 0.85, 0.95],
+        c_brand, c_menu, c_auth = st.columns(
+            [1.6, 1.0, 1.0],
             vertical_alignment="center",
         )
         with c_brand:
@@ -43,47 +42,48 @@ def render_sidebar() -> None:
                         font-weight:800;
                         color:#F8FAFC;
                         line-height:1.1;
-                        letter-spacing:-0.03em;">
+                        letter-spacing:-0.03em;
+                        white-space:nowrap;">
                         ResearchLens
                     </div>
                     <div style="
                         font-family:'JetBrains Mono', monospace;
                         font-size:9.5px;
-                        color:#10B981;">
+                        color:#10B981;
+                        white-space:nowrap;">
                         ● {user_tag} ({len(papers)})
                     </div>
                 </div>
             </div>
             """)
-        with c_nav1:
-            st.page_link("app.py", label="Overview")
-        with c_nav2:
-            st.page_link("pages/1_Research_Library.py", label="Library")
-        with c_nav3:
-            st.page_link("pages/2_Paper_Intelligence.py", label="Intelligence")
-        with c_nav4:
-            st.page_link("pages/3_Comparative_Analysis.py", label="Compare")
-        with c_nav5:
-            st.page_link("pages/4_Research_Gap_Explorer.py", label="Gaps")
-        with c_reset:
-            if st.button("Reset", key="top_reset_ws", help="Clear current PDFs & start fresh", use_container_width=True):
-                reset_workspace_data()
-                st.rerun()
+
+        with c_menu:
+            with st.popover("☰ Modules", use_container_width=True):
+                st.page_link("app.py", label="Overview", use_container_width=True)
+                st.page_link("pages/1_Research_Library.py", label="Research Library", use_container_width=True)
+                st.page_link("pages/2_Paper_Intelligence.py", label="Paper Intelligence", use_container_width=True)
+                st.page_link("pages/3_Comparative_Analysis.py", label="Comparative Analysis", use_container_width=True)
+                st.page_link("pages/4_Research_Gap_Explorer.py", label="Research Gap Explorer", use_container_width=True)
+                st.markdown("---")
+                if st.button("Reset Workspace", key="top_reset_ws", use_container_width=True):
+                    reset_workspace_data()
+                    st.rerun()
+
         with c_auth:
             if is_guest:
                 if st.button("Sign in", key="top_sign_in", type="primary", use_container_width=True):
                     logout_user()
-                    st.rerun()
+                    try:
+                        st.switch_page("app.py")
+                    except Exception:
+                        st.rerun()
             else:
                 if st.button("Sign out", key="top_sign_out", use_container_width=True):
                     logout_user()
-                    st.rerun()
-
-
-def page_header(
-    eyebrow: str,
-    title: str,
-    description: str,
+                    try:
+                        st.switch_page("app.py")
+                    except Exception:
+                        st.rerun()
     banner_variant: str | None = None,
 ) -> None:
     """Renders a bold, responsive LaunchVault-style page header."""
