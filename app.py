@@ -3,7 +3,7 @@ ResearchLens AI — Overview & Research Command Center.
 Includes:
 - LaunchVault-style Researcher Login / Account Creation / Guest Access gate
 - Interactive HTML5 Glitter Particle-Wave Canvas (responds to hover & click)
-- Floating top pill navbar with Workspace Reset & Sign Out
+- Responsive floating top pill navbar (Desktop & Mobile optimized)
 - Provenance Verification System, Keynote Telemetry & 4-Step Interactive Switcher
 """
 
@@ -47,38 +47,38 @@ apply_theme()
 current_user = get_current_user()
 
 if not current_user:
-    logo_svg = get_icon("logo", size=28)
+    logo_svg = get_icon("logo", size=26)
     render_html(f"""
-    <div style="text-align:center; padding: 28px 12px 6px 12px;">
-        <div style="display:inline-flex; align-items:center; gap:10px; margin-bottom:18px;">
+    <div style="text-align:center; padding: 20px 10px 6px 10px;">
+        <div style="display:inline-flex; align-items:center; gap:10px; margin-bottom:14px;">
             {logo_svg}
-            <span style="font-size:22px; font-weight:800; color:#F8FAFC; letter-spacing:-0.03em;">
+            <span style="font-size:20px; font-weight:800; color:#F8FAFC; letter-spacing:-0.03em;">
                 ResearchLens AI
             </span>
         </div>
         <h1 style="
             font-family:'Plus Jakarta Sans', sans-serif;
             color:#F8FAFC;
-            font-size:54px;
+            font-size:clamp(32px, 6vw, 54px);
             font-weight:800;
-            line-height:1.05;
+            line-height:1.08;
             letter-spacing:-0.045em;
             max-width:760px;
-            margin:0 auto 14px auto;">
+            margin:0 auto 12px auto;">
             Your research workspace. <span style="color:#10B981;">Every claim sourced.</span>
         </h1>
         <p style="
             color:#94A3B8;
-            font-size:16px;
+            font-size:15px;
             max-width:540px;
-            margin:0 auto 10px auto;
-            line-height:1.6;">
+            margin:0 auto 8px auto;
+            line-height:1.55;">
             Sign in to access your private literature repository, or launch an instant researcher workspace.
         </p>
     </div>
     """)
 
-    components.html(interactive_glitter_canvas_html(), height=150)
+    components.html(interactive_glitter_canvas_html(), height=120)
 
     _, auth_col, _ = st.columns([1.05, 1.3, 1.05])
     with auth_col:
@@ -143,48 +143,54 @@ total_quotes = sum(len(a.get("page_evidence", [])) for a in analyses.values())
 # SECTION 1: LAUNCHVAULT HERO + INTERACTIVE GLITTER WAVE
 # ==================================================
 
+is_guest = current_user.get("user_id") == "default_workspace"
 user_role = html.escape(current_user.get("role", "Researcher"))
 user_name = html.escape(current_user.get("name", "Researcher"))
+pill_banner = (
+    "Guest Sandbox Workspace · Sign in anytime to save privately"
+    if is_guest
+    else f"Welcome back, {user_name} · {user_role}"
+)
 
 render_html(f"""
-<div style="text-align:center; padding: 32px 12px 8px 12px;">
-    <div style="margin-bottom:18px;">
+<div style="text-align:center; padding: 22px 8px 6px 8px;">
+    <div style="margin-bottom:14px;">
         <span style="
             display:inline-block;
             background:#111615;
             border:1px solid #242E2B;
             color:#94A3B8;
-            font-size:12px;
+            font-size:11.5px;
             font-weight:600;
-            padding:5px 14px;
+            padding:4px 13px;
             border-radius:999px;">
-            Welcome back, <strong style="color:#F8FAFC;">{user_name}</strong> · {user_role}
+            {pill_banner}
         </span>
     </div>
     <h1 style="
         font-family:'Plus Jakarta Sans', sans-serif;
         color:#F8FAFC;
-        font-size:62px;
+        font-size:clamp(34px, 6.5vw, 62px);
         font-weight:800;
-        line-height:1.03;
+        line-height:1.05;
         letter-spacing:-0.045em;
         max-width:860px;
-        margin:0 auto 18px auto;">
+        margin:0 auto 14px auto;">
         Read deeper. <span style="color:#10B981;">Every claim sourced.</span>
     </h1>
     <p style="
         color:#94A3B8;
-        font-size:17.5px;
-        line-height:1.6;
+        font-size:clamp(14.5px, 2.2vw, 17.5px);
+        line-height:1.58;
         max-width:600px;
-        margin:0 auto 12px auto;">
+        margin:0 auto 10px auto;">
         How academic papers actually connect—checked page by page,
         turned into structured insights and research gaps you can act on today.
     </p>
     <div style="
         color:#64748B;
-        font-size:13px;
-        margin-bottom:22px;">
+        font-size:12.5px;
+        margin-bottom:18px;">
         {total_papers} indexed manuscripts · {total_quotes} page-verified quotes · {coverage_pct}% synthesized
     </div>
 </div>
@@ -201,11 +207,11 @@ with cta2:
             st.switch_page("pages/2_Paper_Intelligence.py")
 
 # Interactive Glitter Particle-Wave Canvas (click or hover to ripple!)
-components.html(interactive_glitter_canvas_html(), height=150)
+components.html(interactive_glitter_canvas_html(), height=135)
 
 # Floating Obsidian Glass Proof Card
 render_html(f"""
-<div style="margin: -14px auto 44px auto;">
+<div style="margin: -10px auto 38px auto;">
     {hero_scientific_visual()}
 </div>
 """)
@@ -221,21 +227,21 @@ prov_left, prov_right = st.columns([1, 1.25], gap="large")
 
 with prov_left:
     render_html("""
-    <div style="padding-top:12px;">
+    <div style="padding-top:8px;">
         <h2 style="
             font-family:'Plus Jakarta Sans', sans-serif;
             color:#F8FAFC;
-            font-size:38px;
+            font-size:clamp(26px, 4.5vw, 38px);
             font-weight:800;
             line-height:1.08;
             letter-spacing:-0.04em;
-            margin:0 0 16px 0;">
+            margin:0 0 14px 0;">
             Most AI summaries<br>are never checked.
         </h2>
         <p style="
             color:#94A3B8;
-            font-size:15.5px;
-            line-height:1.68;
+            font-size:15px;
+            line-height:1.65;
             margin:0;">
             Generic chatbots invent citations and blur study limitations.
             In ResearchLens AI, every extracted finding wears a provenance label
@@ -272,12 +278,12 @@ with prov_right:
         pill = status_badge(badge_txt, badge_color)
         render_html(f"""
         <div class="lv-row" style="
-            padding:14px 18px;
+            padding:13px 16px;
             margin-bottom:10px;
             display:flex;
             align-items:flex-start;
-            gap:16px;">
-            <div style="min-width:122px; padding-top:2px;">
+            gap:14px;">
+            <div style="min-width:116px; padding-top:2px;">
                 {pill}
             </div>
             <div style="color:#CBD5E1; font-size:13.5px; line-height:1.55;">
@@ -294,23 +300,23 @@ st.markdown("---")
 # ==================================================
 
 render_html(f"""
-<div style="padding: 8px 0 14px 0;">
+<div style="padding: 6px 0 12px 0;">
     <div style="
         font-family:'Plus Jakarta Sans', sans-serif;
         color:#F8FAFC;
-        font-size:64px;
+        font-size:clamp(36px, 6.5vw, 64px);
         font-weight:800;
         letter-spacing:-0.05em;
-        line-height:1.0;
-        margin-bottom:12px;">
-        {total_words:,} <span style="font-size:28px; color:#10B981; font-weight:700; letter-spacing:-0.02em;">words indexed</span>
+        line-height:1.05;
+        margin-bottom:10px;">
+        {total_words:,} <span style="font-size:clamp(18px, 3vw, 28px); color:#10B981; font-weight:700; letter-spacing:-0.02em;">words indexed</span>
     </div>
     <p style="
         color:#94A3B8;
-        font-size:16px;
+        font-size:15px;
         line-height:1.6;
         max-width:620px;
-        margin:0 0 18px 0;">
+        margin:0 0 16px 0;">
         Across <strong style="color:#F8FAFC;">{total_papers} academic manuscripts</strong> ({total_pages} pages total),
         with <strong style="color:#10B981;">{coverage_pct}% synthesis coverage</strong> and
         <strong style="color:#C5A059;">{total_quotes} page-anchored quotes</strong> verified.
@@ -325,11 +331,11 @@ with st.container(border=True):
         <div>
             <div style="color:#94A3B8; font-size:12.5px; font-weight:600;">Corpus depth &amp; rigor trajectory</div>
             <div style="display:flex; align-items:baseline; gap:12px; margin-top:4px;">
-                <span style="font-size:32px; font-weight:800; color:#F8FAFC; letter-spacing:-0.03em;">
+                <span style="font-size:28px; font-weight:800; color:#F8FAFC; letter-spacing:-0.03em;">
                     {total_pages} Pages
                 </span>
-                <span style="color:#10B981; font-size:13px; font-weight:700;">
-                    ▲ {analysed_count}/{total_papers} papers verified
+                <span style="color:#10B981; font-size:12.5px; font-weight:700;">
+                    ▲ {analysed_count}/{total_papers} verified
                 </span>
             </div>
         </div>
@@ -368,7 +374,7 @@ with st.container(border=True):
             ]
         )
         fig.update_layout(
-            height=250,
+            height=240,
             margin=dict(l=12, r=12, t=16, b=40),
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
@@ -402,11 +408,11 @@ st.markdown("---")
 # ==================================================
 
 render_html("""
-<div style="margin-bottom:22px;">
+<div style="margin-bottom:20px;">
     <h2 style="
         font-family:'Plus Jakarta Sans', sans-serif;
         color:#F8FAFC;
-        font-size:38px;
+        font-size:clamp(26px, 4.5vw, 38px);
         font-weight:800;
         letter-spacing:-0.04em;
         line-height:1.08;
@@ -462,12 +468,12 @@ with wf_left:
             background:{bg_col};
             border:1px solid {border_col};
             border-radius:14px;
-            padding:16px 20px;
+            padding:15px 18px;
             margin-bottom:10px;">
             <div style="font-family:'JetBrains Mono', monospace; color:#10B981; font-size:11px; font-weight:600; margin-bottom:4px;">
                 {html.escape(tag)}
             </div>
-            <div style="color:#F8FAFC; font-size:17px; font-weight:700; letter-spacing:-0.02em;">
+            <div style="color:#F8FAFC; font-size:16.5px; font-weight:700; letter-spacing:-0.02em;">
                 {html.escape(headline)}
             </div>
             <div style="color:#94A3B8; font-size:13.5px; line-height:1.55; margin-top:4px;">
@@ -494,8 +500,8 @@ with wf_right:
 
     with st.container(border=True):
         render_html(f"""
-        <div style="padding:10px 6px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div style="padding:8px 4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
                 {status_badge(sel_tag, "emerald")}
                 <span style="font-family:'JetBrains Mono', monospace; color:#64748B; font-size:11px;">
                     MODULE 0{active_idx + 1} / 04
@@ -503,22 +509,22 @@ with wf_right:
             </div>
             <div style="
                 color:#F8FAFC;
-                font-size:24px;
+                font-size:22px;
                 font-weight:800;
                 letter-spacing:-0.03em;
                 line-height:1.2;
-                margin-bottom:12px;">
+                margin-bottom:10px;">
                 {html.escape(sel_head)}
             </div>
-            <p style="color:#94A3B8; font-size:14.5px; line-height:1.65; margin-bottom:20px;">
+            <p style="color:#94A3B8; font-size:14px; line-height:1.65; margin-bottom:18px;">
                 {html.escape(sel_desc)}
             </p>
             <div style="
                 background:#070A09;
                 border:1px solid #1E2624;
                 border-radius:12px;
-                padding:16px;
-                margin-bottom:18px;">
+                padding:14px;
+                margin-bottom:16px;">
                 <div style="font-family:'JetBrains Mono', monospace; color:#84A98C; font-size:10.5px; margin-bottom:8px;">
                     LIVE WORKSPACE READINESS
                 </div>
@@ -552,7 +558,7 @@ if papers:
         <h2 style="
             font-family:'Plus Jakarta Sans', sans-serif;
             color:#F8FAFC;
-            font-size:32px;
+            font-size:clamp(24px, 4vw, 32px);
             font-weight:800;
             letter-spacing:-0.035em;
             margin:0 0 6px 0;">
@@ -577,43 +583,44 @@ if papers:
             q_count = len(analysis.get("page_evidence", []))
             metric_html = f"""
             <div style="text-align:right;">
-                <div style="color:#F8FAFC; font-size:15px; font-weight:700;">{avg_rigor}/100 Rigor</div>
-                <div style="color:#10B981; font-size:12px; font-weight:600;">+{q_count} verified quotes</div>
+                <div style="color:#F8FAFC; font-size:14.5px; font-weight:700;">{avg_rigor}/100 Rigor</div>
+                <div style="color:#10B981; font-size:11.5px; font-weight:600;">+{q_count} verified quotes</div>
             </div>
             """
             badge = status_badge("Page-Verified", "emerald")
         else:
             metric_html = f"""
             <div style="text-align:right;">
-                <div style="color:#F8FAFC; font-size:15px; font-weight:700;">{p_pages} pages</div>
-                <div style="color:#C5A059; font-size:12px; font-weight:600;">Awaiting synthesis</div>
+                <div style="color:#F8FAFC; font-size:14.5px; font-weight:700;">{p_pages} pages</div>
+                <div style="color:#C5A059; font-size:11.5px; font-weight:600;">Awaiting synthesis</div>
             </div>
             """
             badge = status_badge("Indexed", "gold")
 
         render_html(f"""
         <div class="lv-row" style="
-            padding:15px 20px;
+            padding:14px 16px;
             margin-bottom:10px;
             display:flex;
             align-items:center;
             justify-content:space-between;
-            gap:16px;">
-            <div style="min-width:0; flex:1;">
+            flex-wrap:wrap;
+            gap:12px;">
+            <div style="min-width:180px; flex:1;">
                 <div style="
                     color:#F8FAFC;
-                    font-size:15.5px;
+                    font-size:15px;
                     font-weight:700;
                     white-space:nowrap;
                     overflow:hidden;
                     text-overflow:ellipsis;">
                     {safe_title}
                 </div>
-                <div style="color:#64748B; font-size:12.5px; margin-top:2px;">
+                <div style="color:#64748B; font-size:12px; margin-top:2px;">
                     {safe_authors}
                 </div>
             </div>
-            <div style="display:flex; align-items:center; gap:18px; flex-shrink:0;">
+            <div style="display:flex; align-items:center; gap:14px; flex-shrink:0;">
                 {metric_html}
                 {badge}
             </div>

@@ -3,7 +3,11 @@ import streamlit as st
 
 def apply_theme() -> None:
     """
-    Injects the LaunchVault-inspired obsidian-black + emerald SaaS design system.
+    Injects the LaunchVault-inspired obsidian-black + emerald SaaS design system:
+    - Pure pitch-black canvas (#050505) with subtle dot-grid glow
+    - Crisp geometric sans-serif display typography (Plus Jakarta Sans, -0.04em tracking)
+    - Responsive floating glass top navigation bar (desktop & mobile friendly)
+    - Hairline dark-slate cards (#0D1110) with smooth hover elevation
     """
     st.markdown(
         """
@@ -24,6 +28,9 @@ def apply_theme() -> None:
             --text-muted: #64748B;
         }
 
+        /* =========================================================
+           1. PITCH-BLACK CANVAS & GEOMETRIC SANS TYPOGRAPHY
+           ========================================================= */
         html, body, [class*="css"], .stApp {
             background-color: #050505 !important;
             background-image:
@@ -34,6 +41,7 @@ def apply_theme() -> None:
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
         }
 
+        /* Hide default Streamlit sidebar & chrome for full-bleed SaaS layout */
         #MainMenu, footer, [data-testid="stSidebar"], [data-testid="collapsedControl"],
         .stDeployButton, [data-testid="stToolbar"], [data-testid="stDecoration"],
         [data-testid="stStatusWidget"] {
@@ -46,7 +54,7 @@ def apply_theme() -> None:
         }
 
         .block-container {
-            padding-top: 1.4rem !important;
+            padding-top: 1.1rem !important;
             padding-bottom: 4rem !important;
             padding-left: 2.2rem !important;
             padding-right: 2.2rem !important;
@@ -63,6 +71,9 @@ def apply_theme() -> None:
             font-family: 'JetBrains Mono', monospace !important;
         }
 
+        /* =========================================================
+           2. LAUNCHVAULT GLASS CARDS & INTERACTIVE ROWS
+           ========================================================= */
         .lv-card {
             background: #0C0F0E;
             border: 1px solid #1E2624;
@@ -88,11 +99,14 @@ def apply_theme() -> None:
             border-color: rgba(16, 185, 129, 0.4);
         }
 
+        /* =========================================================
+           3. STREAMLIT CONTAINERS, BUTTONS & INPUTS
+           ========================================================= */
         div[data-testid="stVerticalBlockBorderWrapper"] {
             background: #0C0F0E !important;
             border: 1px solid #1E2624 !important;
             border-radius: 16px !important;
-            padding: 1.2rem !important;
+            padding: 0.85rem 1.05rem !important;
             transition: border-color 0.2s ease;
         }
 
@@ -100,6 +114,7 @@ def apply_theme() -> None:
             border-color: rgba(16, 185, 129, 0.4) !important;
         }
 
+        /* Pill Buttons (Stripe / LaunchVault style) */
         .stButton > button {
             background-color: #111615 !important;
             color: #F8FAFC !important;
@@ -107,8 +122,9 @@ def apply_theme() -> None:
             border-radius: 999px !important;
             font-family: 'Plus Jakarta Sans', sans-serif !important;
             font-weight: 600 !important;
-            font-size: 0.84rem !important;
-            padding: 0.5rem 1.2rem !important;
+            font-size: 0.82rem !important;
+            padding: 0.42rem 0.95rem !important;
+            white-space: nowrap !important;
             transition: all 0.18s ease !important;
         }
 
@@ -131,11 +147,12 @@ def apply_theme() -> None:
             box-shadow: 0 0 32px rgba(16, 185, 129, 0.4) !important;
         }
 
+        /* Navigation Pill Links inside Top Bar */
         a[data-testid="stPageLink-NavLink"] {
             background: transparent !important;
             border: 1px solid transparent !important;
             border-radius: 999px !important;
-            padding: 0.35rem 0.85rem !important;
+            padding: 0.32rem 0.7rem !important;
             justify-content: center !important;
             transition: all 0.18s ease !important;
         }
@@ -152,11 +169,12 @@ def apply_theme() -> None:
 
         a[data-testid="stPageLink-NavLink"] p {
             color: #E2E8F0 !important;
-            font-size: 0.82rem !important;
+            font-size: 0.80rem !important;
             font-weight: 600 !important;
             white-space: nowrap !important;
         }
 
+        /* Inputs, Selectboxes & Expanders */
         label[data-testid="stWidgetLabel"] p {
             color: #94A3B8 !important;
             font-size: 0.82rem !important;
@@ -229,6 +247,7 @@ def apply_theme() -> None:
             color: #94A3B8 !important;
         }
 
+        /* Fix white Browse/Upload button inside File Uploader & white Download buttons */
         section[data-testid="stFileUploaderDropzone"] button,
         div[data-testid="stDownloadButton"] > button {
             background-color: #111715 !important;
@@ -272,6 +291,50 @@ def apply_theme() -> None:
         hr {
             border-color: #1A201E !important;
             margin: 1.8rem 0 !important;
+        }
+
+        /* =========================================================
+           4. MOBILE RESPONSIVE OVERRIDES (PHONES < 768px)
+           ========================================================= */
+        @media (max-width: 768px) {
+            .block-container {
+                padding-top: 0.65rem !important;
+                padding-left: 0.9rem !important;
+                padding-right: 0.9rem !important;
+            }
+
+            /* Keep top navbar compact & horizontal on mobile instead of tall vertical stack */
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type {
+                padding: 0.55rem 0.7rem !important;
+                border-radius: 14px !important;
+            }
+
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] {
+                display: flex !important;
+                flex-direction: row !important;
+                flex-wrap: wrap !important;
+                align-items: center !important;
+                gap: 4px !important;
+            }
+
+            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stColumn"] {
+                width: auto !important;
+                flex: 1 1 auto !important;
+                min-width: fit-content !important;
+            }
+
+            a[data-testid="stPageLink-NavLink"] {
+                padding: 0.25rem 0.55rem !important;
+            }
+
+            a[data-testid="stPageLink-NavLink"] p {
+                font-size: 0.73rem !important;
+            }
+
+            .stButton > button {
+                font-size: 0.74rem !important;
+                padding: 0.34rem 0.75rem !important;
+            }
         }
         </style>
         """,

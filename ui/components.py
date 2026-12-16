@@ -15,28 +15,31 @@ def render_html(markup: str) -> None:
 def render_sidebar() -> None:
     """
     Renders LaunchVault's signature floating top glass navigation pill bar
-    across every page, including researcher profile status, Workspace Reset, and Sign Out.
+    across every page.
+    - Compact horizontal layout on both Desktop and Mobile phones
+    - Displays 'Sign in' when browsing as Guest, and 'Sign out' when logged into an account
     """
     papers = st.session_state.get("research_papers", [])
     user = get_current_user()
+    is_guest = not user or user.get("user_id") == "default_workspace"
     api_configured = bool(os.getenv("GEMINI_API_KEY", "").strip())
     dot_color = "#10B981" if api_configured else "#C5A059"
-    logo_svg = get_icon("logo", size=22)
+    logo_svg = get_icon("logo", size=20)
 
     with st.container(border=True):
         c_brand, c_nav1, c_nav2, c_nav3, c_nav4, c_nav5, c_reset, c_auth = st.columns(
-            [1.45, 0.85, 0.85, 1.0, 0.9, 1.05, 0.95, 0.95],
+            [1.45, 0.85, 0.85, 1.0, 0.9, 1.05, 0.85, 0.95],
             vertical_alignment="center",
         )
         with c_brand:
-            user_tag = html.escape(user.get("name", "Workspace")) if user else "ResearchLens"
+            user_tag = "Guest" if is_guest else html.escape(user.get("name", "Researcher"))
             render_html(f"""
-            <div style="display:flex; align-items:center; gap:9px;">
+            <div style="display:flex; align-items:center; gap:8px;">
                 {logo_svg}
                 <div>
                     <div style="
                         font-family:'Plus Jakarta Sans', sans-serif;
-                        font-size:16px;
+                        font-size:15px;
                         font-weight:800;
                         color:#F8FAFC;
                         line-height:1.1;
@@ -45,9 +48,9 @@ def render_sidebar() -> None:
                     </div>
                     <div style="
                         font-family:'JetBrains Mono', monospace;
-                        font-size:10px;
+                        font-size:9.5px;
                         color:#10B981;">
-                        ● {user_tag} ({len(papers)} PDFs)
+                        ● {user_tag} ({len(papers)})
                     </div>
                 </div>
             </div>
@@ -61,22 +64,20 @@ def render_sidebar() -> None:
         with c_nav4:
             st.page_link("pages/3_Comparative_Analysis.py", label="Compare")
         with c_nav5:
-            st.page_link("pages/4_Research_Gap_Explorer.py", label="Gap Explorer")
+            st.page_link("pages/4_Research_Gap_Explorer.py", label="Gaps")
         with c_reset:
             if st.button("Reset", key="top_reset_ws", help="Clear current PDFs & start fresh", use_container_width=True):
                 reset_workspace_data()
                 st.rerun()
         with c_auth:
-            if user:
-                if st.button("Sign out", key="top_sign_out", use_container_width=True):
+            if is_guest:
+                if st.button("Sign in", key="top_sign_in", type="primary", use_container_width=True):
                     logout_user()
                     st.rerun()
             else:
-                render_html(f"""
-                <div style="text-align:right; font-family:'JetBrains Mono', monospace; font-size:11px; color:#94A3B8;">
-                    <span style="color:{dot_color};">●</span> Ready
-                </div>
-                """)
+                if st.button("Sign out", key="top_sign_out", use_container_width=True):
+                    logout_user()
+                    st.rerun()
 
 
 def page_header(
@@ -85,35 +86,35 @@ def page_header(
     description: str,
     banner_variant: str | None = None,
 ) -> None:
-    """Renders a bold, tight-tracked LaunchVault-style page header."""
+    """Renders a bold, responsive LaunchVault-style page header."""
     safe_eyebrow = html.escape(eyebrow.upper())
     safe_title = html.escape(title)
     safe_desc = html.escape(description)
 
     render_html(f"""
-    <div style="padding: 18px 0 22px 0;">
+    <div style="padding: 14px 0 18px 0;">
         <div style="
             font-family:'JetBrains Mono', monospace;
             color:#10B981;
             font-size:11px;
             letter-spacing:1.8px;
             font-weight:600;
-            margin-bottom:10px;">
+            margin-bottom:8px;">
             {safe_eyebrow}
         </div>
         <h1 style="
             font-family:'Plus Jakarta Sans', sans-serif;
             color:#F8FAFC;
-            font-size:46px;
+            font-size:clamp(30px, 5vw, 46px);
             font-weight:800;
-            line-height:1.06;
+            line-height:1.08;
             letter-spacing:-0.04em;
-            margin:0 0 12px 0;">
+            margin:0 0 10px 0;">
             {safe_title}
         </h1>
         <p style="
             color:#94A3B8;
-            font-size:16px;
+            font-size:15px;
             line-height:1.6;
             max-width:680px;
             margin:0;">
@@ -124,24 +125,24 @@ def page_header(
 
 
 def section_header(index: str, title: str, subtitle: str = "") -> None:
-    """Renders a clean editorial section header with tight display typography."""
+    """Renders a clean editorial section header with responsive display typography."""
     safe_title = html.escape(title)
     safe_sub = html.escape(subtitle)
     sub_html = (
-        f'<p style="color:#94A3B8; font-size:15px; margin:6px 0 0 0; line-height:1.55;">{safe_sub}</p>'
+        f'<p style="color:#94A3B8; font-size:14.5px; margin:6px 0 0 0; line-height:1.55;">{safe_sub}</p>'
         if safe_sub
         else ""
     )
 
     render_html(f"""
-    <div style="margin: 34px 0 18px 0;">
+    <div style="margin: 28px 0 16px 0;">
         <h2 style="
             font-family:'Plus Jakarta Sans', sans-serif;
             color:#F8FAFC;
-            font-size:32px;
+            font-size:clamp(24px, 4vw, 32px);
             font-weight:800;
             letter-spacing:-0.035em;
-            line-height:1.12;
+            line-height:1.15;
             margin:0;">
             {safe_title}
         </h2>
@@ -157,7 +158,7 @@ def metric_card(label: str, value: str, caption: str, accent: str = "#10B981") -
     safe_caption = html.escape(caption)
 
     render_html(f"""
-    <div class="lv-card" style="padding:20px 22px;">
+    <div class="lv-card" style="padding:18px 20px;">
         <div style="
             font-family:'JetBrains Mono', monospace;
             color:#64748B;
@@ -170,7 +171,7 @@ def metric_card(label: str, value: str, caption: str, accent: str = "#10B981") -
         <div style="
             font-family:'Plus Jakarta Sans', sans-serif;
             color:#F8FAFC;
-            font-size:36px;
+            font-size:clamp(28px, 4.5vw, 36px);
             font-weight:800;
             letter-spacing:-0.04em;
             line-height:1.05;
@@ -224,7 +225,7 @@ def empty_state(title: str, description: str, icon_name: str = "library") -> Non
     render_html(f"""
     <div class="lv-card" style="
         border-style:dashed;
-        padding:36px 24px;
+        padding:32px 20px;
         text-align:center;
         margin:12px 0 20px 0;">
         <div style="
@@ -241,7 +242,7 @@ def empty_state(title: str, description: str, icon_name: str = "library") -> Non
         </div>
         <div style="
             color:#F8FAFC;
-            font-size:20px;
+            font-size:19px;
             font-weight:700;
             letter-spacing:-0.02em;
             margin-bottom:6px;">
