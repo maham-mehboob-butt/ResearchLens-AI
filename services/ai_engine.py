@@ -1,6 +1,7 @@
 """
 Gemini AI Research Intelligence Engine for ResearchLens AI.
-Provides structured, schema-validated academic synthesis using google-genai.
+Provides structured, schema-validated academic synthesis using google-genai,
+including an additive student-friendly educational interpretation layer.
 """
 
 import json
@@ -280,7 +281,6 @@ def _normalize_single_paper_analysis(
     """
     data = dict(raw_result or {})
 
-    # Ensure core legacy structures exist with safe default types
     data.setdefault("executive_summary", "")
     if not isinstance(data.get("domain_tags"), list):
         data["domain_tags"] = []
@@ -301,7 +301,6 @@ def _normalize_single_paper_analysis(
     if not isinstance(data.get("page_evidence"), list):
         data["page_evidence"] = []
 
-    # Normalize additive student_guide
     sg = data.get("student_guide")
     if not isinstance(sg, dict):
         sg = {}
@@ -313,7 +312,6 @@ def _normalize_single_paper_analysis(
         "what_students_should_remember": str(sg.get("what_students_should_remember") or ""),
     }
 
-    # Normalize additive research_question_explanations
     rq_exp = data.get("research_question_explanations")
     if not isinstance(rq_exp, list):
         rq_exp = []
@@ -327,7 +325,6 @@ def _normalize_single_paper_analysis(
         if isinstance(item, dict)
     ]
 
-    # Normalize additive methodology_explanation
     me = data.get("methodology_explanation")
     if not isinstance(me, dict):
         me = {}
@@ -338,7 +335,6 @@ def _normalize_single_paper_analysis(
         "how_results_were_analyzed": str(me.get("how_results_were_analyzed") or "Not clearly reported in the manuscript"),
     }
 
-    # Normalize additive findings_explained
     fe = data.get("findings_explained")
     if not isinstance(fe, list):
         fe = []
@@ -352,7 +348,6 @@ def _normalize_single_paper_analysis(
         if isinstance(item, dict)
     ]
 
-    # Normalize key_concepts while preserving existing term/definition and optional student fields
     raw_concepts = data.get("key_concepts")
     if not isinstance(raw_concepts, list):
         raw_concepts = []
@@ -373,6 +368,148 @@ def _normalize_single_paper_analysis(
         "verify exact claims against the source manuscript and page-referenced quotes."
     )
     return data
+
+
+def compare_papers(
+    papers: list[dict[str, Any]],
+    existing_analyses: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """
+    Performs multi-paper comparative synthesis across 2 or more publications.
+    Uses existing deep analyses where available and supplements with raw text excerpts.
+    """
+    if len(papers) < 2:
+        raise AIEngineError("Select at least two papers to run comparative synthesis.")
+
+    client = _get_client()
+    per_paper_budget = max(12000, int(80000 / len(papers)))
+
+    corpus_blocks = []
+    for idx, paper in enumerate(papers, start=1):
+        pid = paper.get("id", "")
+        analysis = existing_analyses.get(pid)
+        block: dict[str, Any] = {
+            "paper_number": idx,
+            "id": pid,
+            "title": paper.get("title", paper.get("name")),
+            "authors": paper.get("authors", "Unspecified"),
+            "page_count": paper.get("page_count", 0),
+        }
+        if analysis:
+            block["synthesized_intelligence"] = {
+                "executive_summary": analysis.get("executive_summary"),
+                "research_questions": analysis.get("research_questions"),
+                "methodology": analysis.get("methodology"),
+                "key_findings": analysis.get("key_findings"),
+                "limitations": analysis.get("limitations"),
+            }
+        block["text_excerpt"] = _truncate_corpus_text(
+            paper.get("full_text", ""), max_chars=per_paper_budget
+        )
+        corpus_blocks.append(block)
+
+    prompt = f"""
+You are a senior research methodologist conducting a rigorous cross-study comparative review.
+Compare and contrast the following {len(papers)} scholarly publications across research focus,
+methodology, theoretical framing, empirical outcomes, and limitations.
+
+Return a valid JSON object matching this exact schema:
+{{
+  "synthesis_overview": "3-4 sentence macro-level synthesis explaining how these studies relate and advance the field.",
+  "comparison_matrix": [
+    {{
+      "paper_title": "Short title of the paper",
+      "primary_focus": "Core problem or hypothesis addressed",
+      "methodology_type": "Research paradigm, dataset, and sample/setup",
+      "key_outcome": "Primary empirical or theoretical finding",
+      "major_limitation": "Most significant methodological or scope constraint"
+    }}
+  ],
+  "key_similarities": [
+    "Substantive methodological, theoretical, or empirical alignment across studies"
+  ],
+  "key_differences": [
+    "Substantive divergence in approach, assumptions, dataset, or empirical conclusions"
+  ],
+  "methodological_comparison": "Detailed paragraph comparing experimental designs, rigor, and evaluation strategies.",
+  "theoretical_frameworks": "Detailed paragraph comparing conceptual models and disciplinary lenses.",
+  "dimension_scores": [
+    {{
+      "paper_title": "Short title matching comparison_matrix",
+      "methodological_rigor": 85,
+      "empirical_depth": 80,
+      "theoretical_novelty": 78,
+      "generalizability": 74,
+      "clarity_reproducibility": 82
+    }}
+  ]
+}}
+
+PAPERS TO COMPARE:
+{json.dumps(corpus_blocks, indent=2)}
+"""
+
+    result = _generate_structured_json(client, prompt, temperature=0.25)
+    result["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    result["paper_ids"] = [p.get("id") for p in papers]
+    result["paper_titles"] = [p.get("title", p.get("name")) for p in papers]
+    return result
+
+
+def explore_research_gaps(
+    papers: list[dict[str, Any]],
+    existing_analyses: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """
+    Synthesizes across the entire corpus to detect underexplored research frontiers,
+    recurring limitations, contradictions, future study proposals, and a topic network graph.
+    """
+    if len(papers) < 2:
+        raise AIEngineError("At least two papers are required for cross-corpus research gap detection.")
+
+    client = _get_client()
+    per_paper_budget = max(9000, int(78000 / len(papers)))
+
+    corpus_summary = []
+    for paper in papers:
+        pid = paper.get("id", "")
+        analysis = existing_analyses.get(pid)
+        item: dict[str, Any] = {
+            "title": paper.get("title", paper.get("name")),
+            "authors": paper.get("authors", "Unspecified"),
+        }
+        if analysis:
+            item["summary"] = analysis.get("executive_summary")
+            item["methodology"] = analysis.get("methodology")
+            item["findings"] = analysis.get("key_findings")
+            item["limitations"] = analysis.get("limitations")
+            item["concepts"] = [c.get("term") for c in analysis.get("key_concepts", [])]
+        else:
+            item["excerpt"] = _truncate_corpus_text(
+                paper.get("full_text", ""), max_chars=per_paper_budget
+            )
+        corpus_summary.append(item)
+
+    prompt = f"""
+You are a principal investigator identifying high-impact research gaps across a body of scholarly literature.
+Analyze the following {len(papers)} papers to uncover unexplored problem spaces, systemic methodological
+limitations, empirical contradictions, and actionable future research directions.
+
+Return a valid JSON object matching this exact schema:
+{{
+  "landscape_summary": "3-4 sentence strategic assessment of the current state and maturity of this literature corpus.",
+  "underexplored_areas": [
+    {{
+      "title": "Concise title of the research gap",
+      "severity": "High | Medium",
+      "description": "Detailed explanation of what remains unstudied or unresolved across these papers",
+      "supporting_evidence": "Which papers expose this boundary and why"
+    }}
+  ],
+  "systemic_limitations": [
+    {{
+      "theme": "Recurring methodological or dataset bottleneck across multiple studies",
+      "affected_papers": ["Titles of papers exhibiting this limitation"],
       "impact": "How this constrains external validity or real-world deployment"
     }}
   ],
@@ -421,8 +558,8 @@ CORPUS DATA:
 
 def ask_paper_question(paper: dict[str, Any], question: str) -> dict[str, Any]:
     """
-    Answers a custom researcher question grounded strictly in the selected paper's
-    page-indexed text, returning a direct answer and supporting [Page X] citations.
+    Answers a custom researcher or student question grounded strictly in the selected
+    paper's page-indexed text, returning a direct answer and supporting [Page X] citations.
     """
     clean_q = (question or "").strip()
     if len(clean_q) < 3:
@@ -432,16 +569,16 @@ def ask_paper_question(paper: dict[str, Any], question: str) -> dict[str, Any]:
     bounded_text = _truncate_corpus_text(paper.get("full_text", ""), max_chars=90000)
 
     prompt = f"""
-You are a rigorous academic research assistant answering a scholar's question about a specific manuscript.
+You are a rigorous academic research assistant answering a student's or scholar's question about a specific manuscript.
 Base your answer STRICTLY on the provided page-indexed text. If the paper does not contain the answer,
 state that clearly rather than speculating.
 
 Paper Title: {paper.get('title', paper.get('name'))}
-Researcher Question: {clean_q}
+Question: {clean_q}
 
 Return a valid JSON object matching this exact schema:
 {{
-  "direct_answer": "Clear, scholarly 2-5 sentence answer citing page numbers inline like [Page 4].",
+  "direct_answer": "Clear, accessible, scholarly 2-5 sentence answer citing page numbers inline like [Page 4].",
   "confidence": "High | Medium | Not Addressed in Text",
   "supporting_citations": [
     {{

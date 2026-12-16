@@ -1,7 +1,8 @@
 """
 ResearchLens AI — Module 02: Paper Intelligence.
-Deep single-paper interrogation: research questions, methodology, findings,
-limitations, key concepts, and page-referenced verbatim evidence.
+Deep single-paper interrogation with an educational student learning layer:
+Student Learning Guide, Research Questions Explained, Methodology Explained,
+Findings Explained, Concept Learning, Page-Referenced Evidence, and Q&A.
 """
 
 import html
@@ -10,7 +11,7 @@ import streamlit as st
 import plotly.graph_objects as go
 
 from ui.theme import apply_theme
-from ui.assets import get_icon, PAGE_FAVICON_SVG
+from ui.assets import PAGE_FAVICON_SVG
 from ui.components import (
     render_sidebar,
     page_header,
@@ -44,11 +45,11 @@ render_sidebar()
 # ==================================================
 
 page_header(
-    eyebrow="MODULE 02 // SINGLE-MANUSCRIPT INTERROGATION",
+    eyebrow="MODULE 02 // PAPER INTELLIGENCE",
     title="Paper Intelligence",
     description=(
-        "Deconstruct individual scholarly manuscripts into structured research questions, "
-        "methodological architectures, empirical findings, and page-grounded evidence."
+        "Break down any scholarly paper into clear research questions, methodology, key findings, "
+        "limitations, and page-grounded answers so you can deeply understand the study."
     ),
     banner_variant="intelligence",
 )
@@ -76,8 +77,8 @@ if not papers:
 
 section_header(
     "01",
-    "Select Manuscript",
-    "Choose an indexed publication to inspect existing intelligence or generate a new synthesis.",
+    "Select a Research Paper",
+    "Choose a paper from your library to explore its structured breakdown or generate a new study guide.",
 )
 
 paper_map = {p["id"]: p for p in papers}
@@ -107,12 +108,12 @@ active_analysis = analyses.get(selected_id)
 with btn_col:
     action_label = "Re-Synthesize Manuscript" if active_analysis else "Run Deep Synthesis"
     if st.button(action_label, type="primary", use_container_width=True):
-        with st.spinner("Interrogating full-text manuscript and verifying page citations..."):
+        with st.spinner("Interrogating full-text manuscript and generating student learning guide..."):
             try:
                 synthesis = analyze_single_paper(active_paper)
                 save_paper_analysis(selected_id, synthesis)
                 active_analysis = synthesis
-                st.success("Manuscript intelligence extracted and persisted.")
+                st.success("Manuscript intelligence and student guide extracted.")
             except AIEngineError as err:
                 st.error(str(err))
             except Exception as exc:
@@ -142,7 +143,7 @@ render_html(f"""
     border-left:3px solid #10B981;
     border-radius:12px;
     padding:20px 24px;
-    margin:14px 0 22px 0;">
+    margin:14px 0 16px 0;">
     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
         <div>
             <div style="
@@ -175,8 +176,8 @@ if not active_analysis:
     empty_state(
         title="Manuscript Ready for AI Interrogation",
         description=(
-            "Click 'Run Deep Synthesis' above to extract research questions, methodology, "
-            "empirical contributions, limitations, and page-referenced quotes."
+            "Click 'Run Deep Synthesis' above to generate a Student Learning Guide along with "
+            "research questions, methodology, findings, limitations, and page-referenced quotes."
         ),
         icon_name="intelligence",
     )
@@ -184,13 +185,194 @@ if not active_analysis:
 
 
 # ==================================================
-# 02. EXECUTIVE SYNTHESIS & RIGOR PROFILE
+# EPISTEMIC TRANSPARENCY BANNER
+# ==================================================
+
+disclaimer_text = html.escape(
+    str(
+        active_analysis.get("interpretation_disclaimer")
+        or (
+            "Educational explanations are AI-generated interpretations designed to aid student comprehension. "
+            "Original manuscript evidence and page-referenced quotations remain the authoritative source."
+        )
+    )
+)
+
+render_html(f"""
+<div style="
+    background:rgba(16, 185, 129, 0.06);
+    border:1px solid #24332F;
+    border-left:3px solid #C5A059;
+    border-radius:10px;
+    padding:12px 16px;
+    margin-bottom:18px;
+    display:flex;
+    align-items:flex-start;
+    gap:12px;">
+    <span style="
+        font-family:'JetBrains Mono', monospace;
+        color:#C5A059;
+        font-size:10.5px;
+        font-weight:700;
+        letter-spacing:1.2px;
+        white-space:nowrap;
+        margin-top:2px;">
+        EPISTEMIC NOTE
+    </span>
+    <span style="color:#94A3B8; font-size:13px; line-height:1.55;">
+        {disclaimer_text}
+    </span>
+</div>
+""")
+
+
+# ==================================================
+# 02. STUDENT LEARNING GUIDE (ADDITIVE EDUCATIONAL LAYER)
+# ==================================================
+
+student_guide = active_analysis.get("student_guide") or {}
+has_student_guide = isinstance(student_guide, dict) and any(
+    str(student_guide.get(k) or "").strip()
+    for k in (
+        "paper_in_simple_language",
+        "problem_being_addressed",
+        "main_discovery",
+        "why_this_research_matters",
+        "what_students_should_remember",
+    )
+)
+
+if has_student_guide:
+    section_header(
+        "02",
+        "Student Learning Guide",
+        "AI-generated plain-language walkthrough designed to help you grasp the core purpose and takeaway of this study.",
+    )
+
+    simple_lang = html.escape(str(student_guide.get("paper_in_simple_language") or ""))
+    problem_addr = html.escape(str(student_guide.get("problem_being_addressed") or ""))
+    main_disc = html.escape(str(student_guide.get("main_discovery") or ""))
+    why_matters = html.escape(str(student_guide.get("why_this_research_matters") or ""))
+    remember_takeaway = html.escape(str(student_guide.get("what_students_should_remember") or ""))
+
+    if simple_lang:
+        render_html(f"""
+        <div style="
+            background:#111716;
+            border:1px solid #24332F;
+            border-left:3px solid #10B981;
+            border-radius:12px;
+            padding:20px 24px;
+            margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
+                <span style="
+                    font-family:'JetBrains Mono', monospace;
+                    color:#10B981;
+                    font-size:10.5px;
+                    letter-spacing:1.6px;
+                    font-weight:700;">
+                    PAPER IN SIMPLE LANGUAGE
+                </span>
+                {status_badge("AI Student Interpretation", "blue")}
+            </div>
+            <div style="color:#F8FAFC; font-size:15px; line-height:1.72;">
+                {simple_lang}
+            </div>
+        </div>
+        """)
+
+    sg_c1, sg_c2 = st.columns(2, gap="medium")
+    with sg_c1:
+        if problem_addr:
+            render_html(f"""
+            <div class="lv-card" style="padding:18px 20px; margin-bottom:12px; height:100%;">
+                <div style="
+                    font-family:'JetBrains Mono', monospace;
+                    color:#C5A059;
+                    font-size:10.5px;
+                    letter-spacing:1.5px;
+                    font-weight:600;
+                    margin-bottom:8px;">
+                    PROBLEM BEING ADDRESSED
+                </div>
+                <div style="color:#E6ECEA; font-size:13.8px; line-height:1.65;">
+                    {problem_addr}
+                </div>
+            </div>
+            """)
+
+    with sg_c2:
+        if main_disc:
+            render_html(f"""
+            <div class="lv-card" style="padding:18px 20px; margin-bottom:12px; height:100%;">
+                <div style="
+                    font-family:'JetBrains Mono', monospace;
+                    color:#10B981;
+                    font-size:10.5px;
+                    letter-spacing:1.5px;
+                    font-weight:600;
+                    margin-bottom:8px;">
+                    MAIN DISCOVERY
+                </div>
+                <div style="color:#E6ECEA; font-size:13.8px; line-height:1.65;">
+                    {main_disc}
+                </div>
+            </div>
+            """)
+
+    sg_c3, sg_c4 = st.columns(2, gap="medium")
+    with sg_c3:
+        if why_matters:
+            render_html(f"""
+            <div class="lv-card" style="padding:18px 20px; margin-bottom:12px; height:100%;">
+                <div style="
+                    font-family:'JetBrains Mono', monospace;
+                    color:#84A98C;
+                    font-size:10.5px;
+                    letter-spacing:1.5px;
+                    font-weight:600;
+                    margin-bottom:8px;">
+                    WHY THIS RESEARCH MATTERS
+                </div>
+                <div style="color:#E6ECEA; font-size:13.8px; line-height:1.65;">
+                    {why_matters}
+                </div>
+            </div>
+            """)
+
+    with sg_c4:
+        if remember_takeaway:
+            render_html(f"""
+            <div class="lv-card" style="padding:18px 20px; margin-bottom:12px; border-color:#2F5247; height:100%;">
+                <div style="
+                    font-family:'JetBrains Mono', monospace;
+                    color:#10B981;
+                    font-size:10.5px;
+                    letter-spacing:1.5px;
+                    font-weight:700;
+                    margin-bottom:8px;">
+                    WHAT STUDENTS SHOULD REMEMBER
+                </div>
+                <div style="color:#F8FAFC; font-size:14px; font-weight:600; line-height:1.65;">
+                    {remember_takeaway}
+                </div>
+            </div>
+            """)
+else:
+    st.info(
+        "Tip: Click 'Re-Synthesize Manuscript' above to generate the new Student Learning Guide "
+        "and plain-language explanations for this previously cached paper."
+    )
+
+
+# ==================================================
+# 03. EXECUTIVE SYNTHESIS & RIGOR PROFILE
 # ==================================================
 
 section_header(
-    "02",
+    "03",
     "Executive Synthesis & Rigor Profile",
-    "High-level scholarly abstract and multi-dimensional quality assessment.",
+    "Scholarly abstract, disciplinary taxonomy, and multi-dimensional quality assessment.",
 )
 
 exec_col, radar_col = st.columns([1.65, 1], gap="large")
@@ -306,13 +488,13 @@ with radar_col:
 
 
 # ==================================================
-# 03. STRUCTURED INTELLIGENCE DOSSIER (TABS)
+# 04. STRUCTURED INTELLIGENCE DOSSIER (TABS)
 # ==================================================
 
 section_header(
-    "03",
+    "04",
     "Structured Intelligence Dossier",
-    "Detailed analytical breakdown grounded in the source publication.",
+    "Side-by-side scholarly extractions and student-friendly explanations grounded in the manuscript.",
 )
 
 tab_rq, tab_findings, tab_limits, tab_concepts, tab_evidence = st.tabs(
@@ -327,9 +509,11 @@ tab_rq, tab_findings, tab_limits, tab_concepts, tab_evidence = st.tabs(
 
 with tab_rq:
     rq_list = active_analysis.get("research_questions", [])
+    rq_explanations = active_analysis.get("research_question_explanations") or []
     meth = active_analysis.get("methodology", {})
+    meth_exp = active_analysis.get("methodology_explanation") or {}
 
-    col_q, col_m = st.columns([1, 1.2], gap="large")
+    col_q, col_m = st.columns([1.05, 1.15], gap="large")
     with col_q:
         render_html("""
         <div style="
@@ -338,28 +522,61 @@ with tab_rq:
             font-size:11px;
             letter-spacing:1.6px;
             margin-bottom:10px;">
-            PRIMARY RESEARCH QUESTIONS
+            RESEARCH QUESTIONS &amp; PLAIN EXPLANATIONS
         </div>
         """)
         if rq_list:
             for idx, q in enumerate(rq_list, start=1):
+                exp_item = rq_explanations[idx - 1] if idx - 1 < len(rq_explanations) and isinstance(rq_explanations[idx - 1], dict) else {}
+                plain_q = html.escape(str(exp_item.get("plain_explanation") or ""))
+                why_q = html.escape(str(exp_item.get("why_it_matters") or ""))
+
+                exp_block = ""
+                if plain_q or why_q:
+                    plain_part = (
+                        f"<div style='margin-bottom:6px;'><strong style='color:#10B981; font-size:11.5px; font-family:\"JetBrains Mono\",monospace;'>PLAIN EXPLANATION:</strong> <span style='color:#E6ECEA;'>{plain_q}</span></div>"
+                        if plain_q
+                        else ""
+                    )
+                    why_part = (
+                        f"<div><strong style='color:#84A98C; font-size:11.5px; font-family:\"JetBrains Mono\",monospace;'>WHY IT MATTERS:</strong> <span style='color:#94A3B8;'>{why_q}</span></div>"
+                        if why_q
+                        else ""
+                    )
+                    exp_block = f"""
+                    <div style="
+                        background:#0D1312;
+                        border-left:2px solid #10B981;
+                        padding:10px 12px;
+                        margin-top:10px;
+                        border-radius:0 8px 8px 0;
+                        font-size:13px;
+                        line-height:1.58;">
+                        {plain_part}
+                        {why_part}
+                    </div>
+                    """
+
                 render_html(f"""
                 <div style="
                     background:#111716;
                     border:1px solid #24332F;
                     border-radius:10px;
-                    padding:14px 16px;
-                    margin-bottom:10px;">
-                    <span style="
-                        font-family:'JetBrains Mono', monospace;
-                        color:#C5A059;
-                        font-size:11px;
-                        font-weight:600;">
-                        RQ 0{idx}
-                    </span>
-                    <div style="color:#F4F1EA; font-size:13.5px; line-height:1.6; margin-top:5px;">
+                    padding:15px 17px;
+                    margin-bottom:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                        <span style="
+                            font-family:'JetBrains Mono', monospace;
+                            color:#C5A059;
+                            font-size:11px;
+                            font-weight:700;">
+                            ORIGINAL QUESTION 0{idx}
+                        </span>
+                    </div>
+                    <div style="color:#F4F1EA; font-size:13.8px; font-weight:600; line-height:1.58;">
                         {html.escape(str(q))}
                     </div>
+                    {exp_block}
                 </div>
                 """)
         else:
@@ -387,7 +604,8 @@ with tab_rq:
             background:#111716;
             border:1px solid #24332F;
             border-radius:12px;
-            padding:18px 20px;">
+            padding:18px 20px;
+            margin-bottom:14px;">
             <div style="margin-bottom:14px;">
                 <span style="
                     font-family:'JetBrains Mono', monospace;
@@ -427,8 +645,54 @@ with tab_rq:
         </div>
         """)
 
+        if isinstance(meth_exp, dict) and any(
+            str(meth_exp.get(k) or "").strip()
+            and str(meth_exp.get(k)).strip() != "Not clearly reported in the manuscript"
+            for k in ("plain_explanation", "why_researchers_used_it", "how_data_was_collected", "how_results_were_analyzed")
+        ):
+            m_plain = html.escape(str(meth_exp.get("plain_explanation") or "Not clearly reported in the manuscript"))
+            m_why = html.escape(str(meth_exp.get("why_researchers_used_it") or "Not clearly reported in the manuscript"))
+            m_data = html.escape(str(meth_exp.get("how_data_was_collected") or "Not clearly reported in the manuscript"))
+            m_ana = html.escape(str(meth_exp.get("how_results_were_analyzed") or "Not clearly reported in the manuscript"))
+
+            render_html(f"""
+            <div style="
+                font-family:'JetBrains Mono', monospace;
+                color:#C5A059;
+                font-size:11px;
+                letter-spacing:1.6px;
+                margin-bottom:10px;">
+                METHODOLOGY EXPLAINED FOR STUDENTS
+            </div>
+            <div style="
+                background:#111716;
+                border:1px solid #24332F;
+                border-left:3px solid #10B981;
+                border-radius:12px;
+                padding:18px 20px;">
+                <div style="margin-bottom:12px;">
+                    <div style="font-family:'JetBrains Mono', monospace; color:#10B981; font-size:10px; letter-spacing:1.2px;">PLAIN EXPLANATION</div>
+                    <div style="color:#E6ECEA; font-size:13.5px; line-height:1.62; margin-top:4px;">{m_plain}</div>
+                </div>
+                <div style="margin-bottom:12px;">
+                    <div style="font-family:'JetBrains Mono', monospace; color:#84A98C; font-size:10px; letter-spacing:1.2px;">WHY RESEARCHERS USED IT</div>
+                    <div style="color:#E6ECEA; font-size:13.5px; line-height:1.62; margin-top:4px;">{m_why}</div>
+                </div>
+                <div style="margin-bottom:12px;">
+                    <div style="font-family:'JetBrains Mono', monospace; color:#84A98C; font-size:10px; letter-spacing:1.2px;">HOW DATA WAS COLLECTED</div>
+                    <div style="color:#E6ECEA; font-size:13.5px; line-height:1.62; margin-top:4px;">{m_data}</div>
+                </div>
+                <div>
+                    <div style="font-family:'JetBrains Mono', monospace; color:#84A98C; font-size:10px; letter-spacing:1.2px;">HOW RESULTS WERE ANALYZED</div>
+                    <div style="color:#E6ECEA; font-size:13.5px; line-height:1.62; margin-top:4px;">{m_ana}</div>
+                </div>
+            </div>
+            """)
+
 with tab_findings:
-    f_col, c_col = st.columns(2, gap="large")
+    f_col, c_col = st.columns([1.25, 1], gap="large")
+    findings_exp = active_analysis.get("findings_explained") or []
+
     with f_col:
         render_html("""
         <div style="
@@ -437,25 +701,55 @@ with tab_findings:
             font-size:11px;
             letter-spacing:1.6px;
             margin-bottom:10px;">
-            EMPIRICAL &amp; THEORETICAL FINDINGS
+            KEY FINDINGS &amp; STUDENT TRANSLATIONS
         </div>
         """)
         for idx, item in enumerate(active_analysis.get("key_findings", []), start=1):
+            f_exp = findings_exp[idx - 1] if idx - 1 < len(findings_exp) and isinstance(findings_exp[idx - 1], dict) else {}
+            plain_f = html.escape(str(f_exp.get("plain_explanation") or ""))
+            prac_f = html.escape(str(f_exp.get("practical_meaning") or ""))
+
+            f_exp_html = ""
+            if plain_f or prac_f:
+                p1 = (
+                    f"<div style='margin-bottom:6px;'><strong style='color:#10B981; font-size:11px; font-family:\"JetBrains Mono\",monospace;'>PLAIN EXPLANATION:</strong> <span style='color:#E6ECEA;'>{plain_f}</span></div>"
+                    if plain_f
+                    else ""
+                )
+                p2 = (
+                    f"<div><strong style='color:#C5A059; font-size:11px; font-family:\"JetBrains Mono\",monospace;'>PRACTICAL MEANING:</strong> <span style='color:#94A3B8;'>{prac_f}</span></div>"
+                    if prac_f
+                    else ""
+                )
+                f_exp_html = f"""
+                <div style="
+                    background:#0D1312;
+                    border-left:2px solid #C5A059;
+                    padding:10px 12px;
+                    margin-top:10px;
+                    border-radius:0 8px 8px 0;
+                    font-size:13px;
+                    line-height:1.58;">
+                    {p1}
+                    {p2}
+                </div>
+                """
+
             render_html(f"""
             <div style="
                 background:#111716;
                 border:1px solid #24332F;
                 border-left:2px solid #10B981;
                 border-radius:10px;
-                padding:14px 16px;
-                margin-bottom:10px;
-                color:#E6ECEA;
-                font-size:13.5px;
-                line-height:1.6;">
-                <span style="font-family:'JetBrains Mono', monospace; color:#10B981; font-size:11px; margin-right:8px;">
-                    [F{idx:02d}]
-                </span>
-                {html.escape(str(item))}
+                padding:15px 17px;
+                margin-bottom:12px;">
+                <div style="color:#F4F1EA; font-size:13.8px; font-weight:600; line-height:1.6;">
+                    <span style="font-family:'JetBrains Mono', monospace; color:#10B981; font-size:11px; margin-right:8px;">
+                        [F{idx:02d}]
+                    </span>
+                    {html.escape(str(item))}
+                </div>
+                {f_exp_html}
             </div>
             """)
 
@@ -526,6 +820,35 @@ with tab_concepts:
         for idx, concept in enumerate(concepts):
             term = html.escape(str(concept.get("term", "Concept")))
             definition = html.escape(str(concept.get("definition", "")))
+            plain_c = html.escape(str(concept.get("plain_explanation") or ""))
+            study_ex = html.escape(str(concept.get("study_example") or ""))
+
+            student_concept_html = ""
+            if plain_c or study_ex:
+                pc_part = (
+                    f"<div style='margin-bottom:6px;'><strong style='color:#10B981; font-size:11px; font-family:\"JetBrains Mono\",monospace;'>IN SIMPLE TERMS:</strong> <span style='color:#E6ECEA;'>{plain_c}</span></div>"
+                    if plain_c
+                    else ""
+                )
+                ex_part = (
+                    f"<div><strong style='color:#C5A059; font-size:11px; font-family:\"JetBrains Mono\",monospace;'>IN THIS STUDY:</strong> <span style='color:#94A3B8;'>{study_ex}</span></div>"
+                    if study_ex
+                    else ""
+                )
+                student_concept_html = f"""
+                <div style="
+                    background:#0D1312;
+                    border-left:2px solid #10B981;
+                    padding:10px 12px;
+                    margin-top:10px;
+                    border-radius:0 8px 8px 0;
+                    font-size:12.8px;
+                    line-height:1.58;">
+                    {pc_part}
+                    {ex_part}
+                </div>
+                """
+
             with c_cols[idx % 2]:
                 render_html(f"""
                 <div style="
@@ -537,14 +860,15 @@ with tab_concepts:
                     <div style="
                         font-family:'Cormorant Garamond', Georgia, serif;
                         color:#F4F1EA;
-                        font-size:20px;
+                        font-size:21px;
                         font-weight:600;
                         margin-bottom:6px;">
                         {term}
                     </div>
                     <div style="color:#9FB0AA; font-size:13px; line-height:1.6;">
-                        {definition}
+                        <strong style="color:#84A98C; font-size:11px; font-family:'JetBrains Mono',monospace;">ACADEMIC DEFINITION:</strong> {definition}
                     </div>
+                    {student_concept_html}
                 </div>
                 """)
     else:
@@ -606,13 +930,13 @@ with tab_evidence:
 
 
 # ==================================================
-# 04. INTERACTIVE PAGE-GROUNDED Q&A ASSISTANT
+# 05. INTERACTIVE PAGE-GROUNDED Q&A ASSISTANT
 # ==================================================
 
 section_header(
-    "04",
-    "Ask This Manuscript",
-    "Interrogate the full text with custom questions and receive page-cited answers.",
+    "05",
+    "Ask Questions About This Paper",
+    "Ask anything about concepts, methods, sample size, or results and get evidence-grounded answers with page citations.",
 )
 
 qa_history_key = f"qa_history_{selected_id}"
@@ -623,12 +947,12 @@ with st.form(f"qa_form_{selected_id}", clear_on_submit=True):
     q_col, q_btn_col = st.columns([3.2, 1], gap="medium")
     with q_col:
         user_q = st.text_input(
-            "Ask a question about methodology, sample size, metrics, or results",
-            placeholder="e.g., What sample size and statistical tests were used in the main experiment?",
+            "Ask a question about this paper",
+            placeholder="e.g., How did the authors test their hypothesis, and what were the main limitations?",
             label_visibility="collapsed",
         )
     with q_btn_col:
-        ask_submitted = st.form_submit_button("Ask Paper →", type="primary", use_container_width=True)
+        ask_submitted = st.form_submit_button("Ask Question →", type="primary", use_container_width=True)
 
 if ask_submitted and user_q.strip():
     with st.spinner("Searching page-indexed text and verifying citations..."):
