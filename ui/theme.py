@@ -3,219 +3,277 @@ import streamlit as st
 
 def apply_theme() -> None:
     """
-    Injects the LaunchVault-inspired obsidian-black + emerald SaaS design system:
-    - Pure pitch-black canvas (#050505) with subtle dot-grid glow
-    - Full inline horizontal top navbar on Desktop (> 768px) — zero Menu button
-    - Compact single-row mobile top bar (Logo + Menu + Sign in) on Phones (<= 768px)
-    - Hairline dark-slate cards (#0C0F0E) with smooth hover elevation
+    Applies the LaunchVault-inspired Obsidian & Emerald SaaS aesthetic:
+    - Deep Pitch-Obsidian canvas (#050505) with subtle radial emerald glow
+    - Crisp Plus Jakarta Sans & JetBrains Mono typography
+    - Full inline top navbar on desktop (> 768px) + Reset button + Sign in/out
+    - Compact single-row navbar on mobile (<= 768px) with Brand + Menu popover + Sign in/out
+    - Non-blocking transparent Streamlit header so top navbar buttons are always clickable
     """
     st.markdown(
         """
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
         :root {
-            --bg-void: #050505;
-            --bg-card: #0C0F0E;
-            --bg-elevated: #121716;
-            --border-hairline: #1E2624;
-            --border-emerald: rgba(16, 185, 129, 0.42);
-            --accent-emerald: #10B981;
-            --accent-gold: #C5A059;
-            --accent-sage: #84A98C;
-            --text-white: #F8FAFC;
+            --bg-canvas: #050505;
+            --bg-surface: #0C0F0E;
+            --bg-surface-elevated: #121715;
+            --border-subtle: #1E2624;
+            --border-active: #2D3D38;
+            --emerald-primary: #10B981;
+            --emerald-hover: #059669;
+            --gold-accent: #C5A059;
+            --text-primary: #F8FAFC;
             --text-secondary: #94A3B8;
             --text-muted: #64748B;
         }
 
-        /* =========================================================
-           1. PITCH-BLACK CANVAS & GEOMETRIC SANS TYPOGRAPHY
-           ========================================================= */
-        html, body, [class*="css"], .stApp {
-            background-color: #050505 !important;
+        /* Global Canvas & Typography */
+        html, body, [data-testid="stAppViewContainer"] {
+            background-color: var(--bg-canvas) !important;
             background-image:
-                radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.10) 0%, transparent 48%),
-                radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px) !important;
-            background-size: 100% 100%, 26px 26px !important;
-            color: var(--text-white) !important;
+                radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.14), transparent 70%),
+                radial-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px) !important;
+            background-size: 100% 100%, 24px 24px !important;
+            color: var(--text-primary) !important;
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
         }
 
-        /* Hide default Streamlit sidebar & chrome for full-bleed SaaS layout */
-        #MainMenu, footer, [data-testid="stSidebar"], [data-testid="collapsedControl"],
-        .stDeployButton, [data-testid="stToolbar"], [data-testid="stDecoration"],
-        [data-testid="stStatusWidget"] {
+        [data-testid="stMain"] {
+            background: transparent !important;
+        }
+
+        /* Make default Streamlit top header transparent and non-blocking on mobile & desktop */
+        header[data-testid="stHeader"] {
+            background: transparent !important;
+            pointer-events: none !important;
+            height: 0 !important;
+            min-height: 0 !important;
+        }
+
+        header[data-testid="stHeader"] * {
+            pointer-events: auto !important;
+        }
+
+        /* Hide default Streamlit sidebar completely (navigation lives in top bar) */
+        section[data-testid="stSidebar"],
+        button[data-testid="stExpandSidebarButton"],
+        [data-testid="collapsedControl"] {
             display: none !important;
         }
 
-        header[data-testid="stHeader"] {
-            background: transparent !important;
-            height: 0px !important;
-            pointer-events: none !important;
-            z-index: -1 !important;
-        }
-
-        div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type {
-            position: relative !important;
-            z-index: 50 !important;
-        }
-
         .block-container {
+            max-width: 1180px !important;
             padding-top: 1.1rem !important;
             padding-bottom: 4rem !important;
-            padding-left: 2.2rem !important;
-            padding-right: 2.2rem !important;
-            max-width: 1220px !important;
+            padding-left: 1.5rem !important;
+            padding-right: 1.5rem !important;
         }
 
-        h1, h2, h3 {
-            font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
-            color: var(--text-white) !important;
-            letter-spacing: -0.035em !important;
-        }
-
-        code, pre, .mono {
-            font-family: 'JetBrains Mono', monospace !important;
-        }
-
-        /* =========================================================
-           2. LAUNCHVAULT GLASS CARDS & INTERACTIVE ROWS
-           ========================================================= */
-        .lv-card {
-            background: #0C0F0E;
-            border: 1px solid #1E2624;
-            border-radius: 16px;
-            transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
-        }
-
-        .lv-card:hover {
-            border-color: rgba(16, 185, 129, 0.45);
-            background: #0F1413;
-            transform: translateY(-2px);
-        }
-
-        .lv-row {
-            background: #0C0F0E;
-            border: 1px solid #1B2220;
-            border-radius: 12px;
-            transition: all 0.18s ease;
-        }
-
-        .lv-row:hover {
-            background: #121816;
-            border-color: rgba(16, 185, 129, 0.4);
-        }
-
-        /* =========================================================
-           3. STREAMLIT CONTAINERS, BUTTONS & INPUTS
-           ========================================================= */
+        /* Top Navigation Container */
         div[data-testid="stVerticalBlockBorderWrapper"] {
-            background: #0C0F0E !important;
-            border: 1px solid #1E2624 !important;
+            background: rgba(11, 15, 14, 0.88) !important;
+            border: 1px solid var(--border-subtle) !important;
             border-radius: 16px !important;
-            padding: 0.72rem 1.0rem !important;
-            transition: border-color 0.2s ease;
+            backdrop-filter: blur(14px) !important;
         }
 
-        div[data-testid="stVerticalBlockBorderWrapper"]:hover {
-            border-color: rgba(16, 185, 129, 0.4) !important;
-        }
-
-        /* Pill Buttons & Popover Trigger */
-        .stButton > button,
-        div[data-testid="stPopover"] > button {
-            background-color: #111615 !important;
-            color: #F8FAFC !important;
-            border: 1px solid #242E2B !important;
-            border-radius: 999px !important;
-            font-family: 'Plus Jakarta Sans', sans-serif !important;
-            font-weight: 600 !important;
-            font-size: 0.80rem !important;
-            padding: 0.36rem 0.85rem !important;
-            white-space: nowrap !important;
-            transition: all 0.18s ease !important;
-        }
-
-        .stButton > button:hover,
-        div[data-testid="stPopover"] > button:hover {
-            background-color: #18211F !important;
-            border-color: #10B981 !important;
-            color: #FFFFFF !important;
-        }
-
-        .stButton > button[kind="primary"] {
-            background: #10B981 !important;
-            border: 1px solid #34D399 !important;
-            color: #04100C !important;
-            font-weight: 700 !important;
-            box-shadow: 0 0 24px rgba(16, 185, 129, 0.25) !important;
-        }
-
-        .stButton > button[kind="primary"]:hover {
-            background: #34D399 !important;
-            box-shadow: 0 0 32px rgba(16, 185, 129, 0.4) !important;
-        }
-
-        /* Popover Menu Dark Surface */
-        div[data-testid="stPopoverBody"] {
-            background-color: #0C0F0E !important;
-            border: 1px solid #242E2B !important;
-            border-radius: 14px !important;
-            padding: 0.75rem !important;
-        }
-
-        /* Navigation Pill Links inside Top Bar */
-        a[data-testid="stPageLink-NavLink"] {
+        /* Top Nav Page Links */
+        div[data-testid="stPageLink"] a {
             background: transparent !important;
             border: 1px solid transparent !important;
             border-radius: 999px !important;
-            padding: 0.32rem 0.68rem !important;
+            padding: 0.36rem 0.72rem !important;
+            justify-content: center !important;
             transition: all 0.18s ease !important;
+            text-decoration: none !important;
         }
 
-        a[data-testid="stPageLink-NavLink"]:hover {
-            background: #141A18 !important;
-            border-color: #242E2B !important;
-        }
-
-        a[data-testid="stPageLink-NavLink"][aria-current="page"] {
-            background: rgba(16, 185, 129, 0.14) !important;
-            border: 1px solid rgba(16, 185, 129, 0.45) !important;
-        }
-
-        a[data-testid="stPageLink-NavLink"] p {
-            color: #E2E8F0 !important;
-            font-size: 0.80rem !important;
+        div[data-testid="stPageLink"] a p {
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+            font-size: 0.83rem !important;
             font-weight: 600 !important;
+            color: var(--text-secondary) !important;
+            margin: 0 !important;
             white-space: nowrap !important;
         }
 
-        /* Desktop (> 768px): Completely hide the mobile-only Menu popover */
+        div[data-testid="stPageLink"] a:hover {
+            background: rgba(16, 185, 129, 0.10) !important;
+            border-color: rgba(16, 185, 129, 0.28) !important;
+        }
+
+        div[data-testid="stPageLink"] a:hover p,
+        div[data-testid="stPageLink"] a[aria-current="page"] p {
+            color: var(--text-primary) !important;
+        }
+
+        div[data-testid="stPageLink"] a[aria-current="page"] {
+            background: rgba(16, 185, 129, 0.14) !important;
+            border-color: rgba(16, 185, 129, 0.35) !important;
+        }
+
+        /* Primary & Secondary Pill Buttons */
+        .stButton > button,
+        .stFormSubmitButton > button,
+        .stDownloadButton > button,
+        div[data-testid="stPopover"] > button {
+            border-radius: 999px !important;
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+            font-weight: 700 !important;
+            font-size: 0.80rem !important;
+            padding: 0.40rem 0.95rem !important;
+            transition: all 0.18s ease !important;
+            white-space: nowrap !important;
+        }
+
+        .stButton > button[kind="primary"],
+        .stFormSubmitButton > button[kind="primary"] {
+            background: var(--emerald-primary) !important;
+            color: #03150E !important;
+            border: 1px solid var(--emerald-primary) !important;
+            box-shadow: 0 0 22px rgba(16, 185, 129, 0.28) !important;
+        }
+
+        .stButton > button[kind="primary"]:hover,
+        .stFormSubmitButton > button[kind="primary"]:hover {
+            background: #34D399 !important;
+            border-color: #34D399 !important;
+            transform: translateY(-1px) !important;
+        }
+
+        .stButton > button[kind="secondary"],
+        .stDownloadButton > button,
+        div[data-testid="stPopover"] > button {
+            background: #121715 !important;
+            color: var(--text-primary) !important;
+            border: 1px solid var(--border-active) !important;
+        }
+
+        .stButton > button[kind="secondary"]:hover,
+        .stDownloadButton > button:hover,
+        div[data-testid="stPopover"] > button:hover {
+            background: #18201D !important;
+            border-color: var(--emerald-primary) !important;
+        }
+
+        /* Popover Menu Styling */
+        div[data-testid="stPopoverBody"] {
+            background: #0D1210 !important;
+            border: 1px solid var(--border-active) !important;
+            border-radius: 14px !important;
+            padding: 0.65rem !important;
+            min-width: 220px !important;
+        }
+
+        div[data-testid="stPopoverBody"] div[data-testid="stPageLink"] {
+            display: block !important;
+            margin-bottom: 4px !important;
+        }
+
+        div[data-testid="stPopoverBody"] div[data-testid="stPageLink"] a {
+            justify-content: flex-start !important;
+            border-radius: 10px !important;
+            padding: 0.48rem 0.75rem !important;
+        }
+
+        /* Obsidian Cards & Rows */
+        .lv-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .lv-card:hover {
+            border-color: var(--border-active);
+        }
+
+        .lv-row {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .lv-row:hover {
+            background: var(--bg-surface-elevated);
+            border-color: var(--border-active);
+        }
+
+        /* Form Inputs, Selectboxes & Tabs */
+        .stTextInput input,
+        .stTextArea textarea,
+        div[data-baseweb="select"] > div {
+            background-color: #0C100F !important;
+            border: 1px solid var(--border-active) !important;
+            border-radius: 10px !important;
+            color: var(--text-primary) !important;
+        }
+
+        .stTextInput input:focus,
+        .stTextArea textarea:focus {
+            border-color: var(--emerald-primary) !important;
+            box-shadow: 0 0 0 1px var(--emerald-primary) !important;
+        }
+
+        button[data-baseweb="tab"] {
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+            font-weight: 600 !important;
+            color: var(--text-secondary) !important;
+        }
+
+        button[data-baseweb="tab"][aria-selected="true"] {
+            color: var(--emerald-primary) !important;
+        }
+
+        /* File Uploader Dark Styling */
+        section[data-testid="stFileUploaderDropzone"] {
+            background-color: #0B0F0E !important;
+            border: 1px dashed var(--border-active) !important;
+            border-radius: 14px !important;
+        }
+
+        hr {
+            border-color: var(--border-subtle) !important;
+            margin: 1.8rem 0 !important;
+        }
+
+        /* ==============================================================
+           DESKTOP (> 768px): Show 5 inline links + Reset + Sign in/out;
+           Hide the mobile-only Menu popover button
+           ============================================================== */
         @media (min-width: 769px) {
-            div[data-testid="stPopover"],
-            .stPopover {
+            div[data-testid="stPopover"] {
                 display: none !important;
-                visibility: hidden !important;
-                width: 0 !important;
-                height: 0 !important;
-                overflow: hidden !important;
             }
         }
 
-        /* Mobile (<= 768px): Hide inline desktop nav links (cols 2..6) and keep Brand + Mobile Menu + Sign in on ONE row */
+        /* ==============================================================
+           MOBILE (<= 768px): Hide inline stPageLink items & Reset button;
+           Keep Brand + Menu popover + Sign in/out on ONE compact row
+           ============================================================== */
         @media (max-width: 768px) {
             .block-container {
-                padding-top: 0.6rem !important;
+                padding-top: 0.55rem !important;
                 padding-left: 0.85rem !important;
                 padding-right: 0.85rem !important;
             }
 
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type {
-                padding: 0.45rem 0.65rem !important;
-                border-radius: 14px !important;
+            /* Hide inline page links on mobile (they appear inside Menu popover) */
+            div[data-testid="stHorizontalBlock"]:has(div[data-testid="stPopover"]) div[data-testid="stPageLink"],
+            div[data-testid="stHorizontalBlock"]:has(div[data-testid="stPopover"]) .stPageLink {
+                display: none !important;
             }
 
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] {
+            /* Hide desktop Reset column on mobile (Reset lives inside Menu popover) */
+            div[data-testid="stHorizontalBlock"]:has(div[data-testid="stPopover"]) > div:has(button[kind="secondary"]):not(:has(div[data-testid="stPopover"])) {
+                display: none !important;
+            }
+
+            /* Keep Brand, Menu popover, and Sign in/out horizontal on one row */
+            div[data-testid="stHorizontalBlock"]:has(div[data-testid="stPopover"]) {
                 display: flex !important;
                 flex-direction: row !important;
                 flex-wrap: nowrap !important;
@@ -224,154 +282,22 @@ def apply_theme() -> None:
                 gap: 6px !important;
             }
 
-            /* Hide desktop nav columns 2, 3, 4, 5, 6 on mobile */
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(3),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(4),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(5),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(6),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(2),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(3),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(4),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(5),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(6) {
-                display: none !important;
-            }
-
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(1),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(7),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(8),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(1),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(7),
-            div[data-testid="stVerticalBlockBorderWrapper"]:first-of-type [data-testid="stHorizontalBlock"] > [data-testid="column"]:nth-child(8) {
+            div[data-testid="stHorizontalBlock"]:has(div[data-testid="stPopover"]) > div {
                 width: auto !important;
                 flex: 0 1 auto !important;
                 min-width: 0 !important;
             }
 
+            /* Hide empty column wrappers whose stPageLink was hidden */
+            div[data-testid="stHorizontalBlock"]:has(div[data-testid="stPopover"]) > div:has(div[data-testid="stPageLink"]) {
+                display: none !important;
+            }
+
             .stButton > button,
             div[data-testid="stPopover"] > button {
                 font-size: 0.74rem !important;
-                padding: 0.32rem 0.70rem !important;
+                padding: 0.32rem 0.68rem !important;
             }
-        }
-
-        /* Inputs, Selectboxes & Expanders */
-        label[data-testid="stWidgetLabel"] p {
-            color: #94A3B8 !important;
-            font-size: 0.82rem !important;
-            font-weight: 600 !important;
-        }
-
-        .stTextInput input, .stTextArea textarea,
-        .stSelectbox div[data-baseweb="select"] > div,
-        .stMultiSelect div[data-baseweb="select"] > div {
-            background-color: #0F1413 !important;
-            border: 1px solid #242E2B !important;
-            border-radius: 10px !important;
-            color: #F8FAFC !important;
-            -webkit-text-fill-color: #F8FAFC !important;
-        }
-
-        .stSelectbox div[data-baseweb="select"] span,
-        .stSelectbox div[data-baseweb="select"] div,
-        .stSelectbox svg {
-            color: #F8FAFC !important;
-            fill: #F8FAFC !important;
-        }
-
-        ul[data-baseweb="menu"], div[data-baseweb="popover"] > div {
-            background-color: #0F1413 !important;
-            border: 1px solid #242E2B !important;
-        }
-
-        ul[data-baseweb="menu"] li {
-            color: #E2E8F0 !important;
-        }
-
-        ul[data-baseweb="menu"] li:hover,
-        ul[data-baseweb="menu"] li[aria-selected="true"] {
-            background-color: #192622 !important;
-            color: #FFFFFF !important;
-        }
-
-        .stTextArea textarea:disabled {
-            background-color: #090C0B !important;
-            color: #E2E8F0 !important;
-            -webkit-text-fill-color: #E2E8F0 !important;
-            opacity: 1 !important;
-            border: 1px solid #1E2624 !important;
-            line-height: 1.65 !important;
-        }
-
-        details[data-testid="stExpander"] {
-            background-color: #0C0F0E !important;
-            border: 1px solid #1E2624 !important;
-            border-radius: 12px !important;
-        }
-
-        details[data-testid="stExpander"] summary,
-        details[data-testid="stExpander"] summary:hover {
-            background-color: #111615 !important;
-            color: #F8FAFC !important;
-            font-weight: 600 !important;
-        }
-
-        section[data-testid="stFileUploaderDropzone"] {
-            background-color: #0C0F0E !important;
-            border: 1px dashed rgba(16, 185, 129, 0.45) !important;
-            border-radius: 16px !important;
-        }
-
-        section[data-testid="stFileUploaderDropzone"] small,
-        section[data-testid="stFileUploaderDropzone"] span,
-        section[data-testid="stFileUploaderDropzone"] div {
-            color: #94A3B8 !important;
-        }
-
-        section[data-testid="stFileUploaderDropzone"] button,
-        div[data-testid="stDownloadButton"] > button {
-            background-color: #111715 !important;
-            color: #F8FAFC !important;
-            -webkit-text-fill-color: #F8FAFC !important;
-            border: 1px solid rgba(16, 185, 129, 0.45) !important;
-            border-radius: 999px !important;
-            font-weight: 600 !important;
-            padding: 0.45rem 1.15rem !important;
-            transition: all 0.18s ease !important;
-        }
-
-        section[data-testid="stFileUploaderDropzone"] button:hover,
-        div[data-testid="stDownloadButton"] > button:hover {
-            background-color: #182320 !important;
-            border-color: #10B981 !important;
-            color: #FFFFFF !important;
-        }
-
-        .stTabs [data-baseweb="tab-list"] {
-            gap: 8px;
-            border-bottom: 1px solid #1E2624;
-        }
-
-        .stTabs [data-baseweb="tab"] {
-            color: #94A3B8 !important;
-            font-weight: 600 !important;
-            font-size: 0.85rem !important;
-        }
-
-        .stTabs [aria-selected="true"] {
-            color: #F8FAFC !important;
-            border-bottom: 2px solid #10B981 !important;
-            background-color: rgba(16, 185, 129, 0.08) !important;
-        }
-
-        .stProgress > div > div > div > div {
-            background: linear-gradient(90deg, #059669 0%, #10B981 100%) !important;
-        }
-
-        hr {
-            border-color: #1A201E !important;
-            margin: 1.8rem 0 !important;
         }
         </style>
         """,
