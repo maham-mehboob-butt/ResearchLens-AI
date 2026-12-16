@@ -260,6 +260,21 @@ def _build_topic_network_figure(network_data: dict) -> go.Figure | None:
     return fig
 
 
+def _is_enriched_gap_report(report: dict | None) -> bool:
+    """Checks whether a gap report contains the upgraded provenance/student schema fields."""
+    if not isinstance(report, dict) or not report:
+        return False
+    if report.get("corpus_scope") or report.get("interpretation_disclaimer"):
+        return True
+    for g in report.get("underexplored_areas", []):
+        if isinstance(g, dict) and (g.get("evidence_basis") or g.get("student_explanation") or g.get("source_papers")):
+            return True
+    for opp in report.get("future_opportunities", []):
+        if isinstance(opp, dict) and (opp.get("research_question") or opp.get("student_scope")):
+            return True
+    return False
+
+
 # ==================================================
 # PAGE HEADER
 # ==================================================
@@ -306,6 +321,12 @@ info_col, action_col = st.columns([2.6, 1.2], gap="medium")
 
 with info_col:
     synthesized_ready = sum(1 for p in papers if p.get("id") in analyses)
+    has_v2_schema = _is_enriched_gap_report(gap_report)
+    schema_badge = (
+        status_badge("Evidence & Student Guide Active", "emerald")
+        if (gap_report and has_v2_schema)
+        else (status_badge("Legacy Report Cached · Re-Scan for Provenance", "gold") if gap_report else status_badge("Corpus Ready", "emerald"))
+    )
     render_html(f"""
     <div style="
         background:#111716;
@@ -324,7 +345,7 @@ with info_col:
             </span>
         </div>
         <div>
-            {status_badge("Corpus Ready", "emerald")}
+            {schema_badge}
         </div>
     </div>
     """)
@@ -336,12 +357,15 @@ with action_col:
             try:
                 discovered = explore_research_gaps(papers, analyses)
                 save_research_gaps(discovered)
-                gap_report = discovered
-                st.success("Research gap synthesis completed and archived.")
+                st.session_state["gap_scan_notice"] = "Research gap synthesis completed with provenance and student proposals."
+                st.rerun()
             except AIEngineError as err:
                 st.error(str(err))
             except Exception as exc:
                 st.error(f"Unexpected gap discovery error: {exc}")
+
+if "gap_scan_notice" in st.session_state:
+    st.success(st.session_state.pop("gap_scan_notice"))
 
 if not gap_report:
     empty_state(
@@ -887,7 +911,35 @@ for g in underexplored:
             "Provenance": g.get("evidence_basis", ""),
             "Title": g.get("title", ""),
             "Details": g.get("description", ""),
+            "Student_Explanation": g.get("student_explanation", ""),
+            "Source_Papers": "; ".join(str(s) for s in (g.get("source_papers") or [])),
             "Evidence_or_Impact": g.get("supporting_evidence", ""),
+        }
+    )
+for lim in limitations:
+    gap_csv_rows.append(
+        {
+            "Category": "Systemic Limitation",
+            "Priority_or_Scope": "Corpus-Wide",
+            "Provenance": lim.get("evidence_basis", ""),
+            "Title": lim.get("theme", ""),
+            "Details": lim.get("impact", ""),
+            "Student_Explanation": lim.get("student_explanation", ""),
+            "Source_Papers": "; ".join(str(s) for s in (lim.get("source_papers") or lim.get("affected_papers") or [])),
+            "Evidence_or_Impact": lim.get("impact", ""),
+        }
+    )
+for con in contradictions:
+    gap_csv_rows.append(
+        {
+            "Category": "Cross-Study Divergence",
+            "Priority_or_Scope": con.get("comparability_check", ""),
+            "Provenance": con.get("shared_constructs", ""),
+            "Title": con.get("topic", ""),
+            "Details": con.get("perspectives", ""),
+            "Student_Explanation": con.get("interpretation", ""),
+            "Source_Papers": con.get("differing_contexts", ""),
+            "Evidence_or_Impact": con.get("interpretation", ""),
         }
     )
 for opp in opportunities:
@@ -898,7 +950,9 @@ for opp in opportunities:
             "Provenance": opp.get("research_question", ""),
             "Title": opp.get("proposal_title", ""),
             "Details": opp.get("proposed_methodology", ""),
-            "Evidence_or_Impact": opp.get("expected_impact", ""),
+            "Student_Explanation": opp.get("research_objective", ""),
+            "Source_Papers": opp.get("data_requirements", ""),
+            "Evidence_or_Impact": f"{opp.get('feasibility_notes', '')} | {opp.get('expected_impact', '')}".strip(" |"),
         }
     )
 df_gaps_export = pd.DataFrame(gap_csv_rows)
@@ -909,18 +963,42 @@ md_lines = [
     "",
     "## Strategic Landscape Summary",
     str(gap_report.get("landscape_summary", "")),
-    "",
-    "## Underexplored Research Areas",
 ]
+if disclaimer_raw:
+    md_lines.extend(["", f"> **Epistemic Note:** {disclaimer_raw}"])
+
+md_lines.extend(["", "## Underexplored Research Areas"])
 for g in underexplored:
     basis_tag = f" [{g.get('evidence_basis')}]" if g.get("evidence_basis") else ""
     md_lines.append(f"- **{g.get('title')}** ({g.get('severity')}{basis_tag}): {g.get('description')}")
+    if g.get("student_explanation"):
+        md_lines.append(f"  - *Why This Matters for Students:* {g.get('student_explanation')}")
+    if g.get("source_papers"):
+        md_lines.append(f"  - *Source Papers:* {', '.join(str(s) for s in g.get('source_papers', []))}")
+
+md_lines.extend(["", "## Systemic Limitations"])
+for lim in limitations:
+    basis_tag = f" [{lim.get('evidence_basis')}]" if lim.get("evidence_basis") else ""
+    md_lines.append(f"- **{lim.get('theme')}**{basis_tag}: {lim.get('impact')}")
+    if lim.get("student_explanation"):
+        md_lines.append(f"  - *Student Takeaway:* {lim.get('student_explanation')}")
+
+md_lines.extend(["", "## Cross-Study Divergences & Comparability Check"])
+for con in contradictions:
+    comp_tag = f" [{con.get('comparability_check')}]" if con.get("comparability_check") else ""
+    md_lines.append(f"- **{con.get('topic')}**{comp_tag}: {con.get('perspectives')}")
+    if con.get("interpretation"):
+        md_lines.append(f"  - *Interpretation:* {con.get('interpretation')}")
+
 md_lines.append("\n## Future Research Proposals")
 for opp in opportunities:
     scope_tag = f" ({opp.get('student_scope')})" if opp.get("student_scope") else ""
     rq_line = f" | *RQ:* {opp.get('research_question')}" if opp.get("research_question") else ""
+    obj_line = f" | *Objective:* {opp.get('research_objective')}" if opp.get("research_objective") else ""
+    data_line = f" | *Data:* {opp.get('data_requirements')}" if opp.get("data_requirements") else ""
+    feas_line = f" | *Feasibility:* {opp.get('feasibility_notes')}" if opp.get("feasibility_notes") else ""
     md_lines.append(
-        f"- **{opp.get('proposal_title')}**{scope_tag}: {opp.get('proposed_methodology')}{rq_line} *(Impact: {opp.get('expected_impact')})*"
+        f"- **{opp.get('proposal_title')}**{scope_tag}: {opp.get('proposed_methodology')}{rq_line}{obj_line}{data_line}{feas_line} *(Impact: {opp.get('expected_impact')})*"
     )
 
 # Build clean Word-compatible .doc HTML report (opens natively in Microsoft Word & Google Docs)
@@ -929,19 +1007,27 @@ doc_gaps_html = "".join(
     + (f" — {html.escape(str(g.get('evidence_basis')))}" if g.get("evidence_basis") else "")
     + ")</h3>"
     f"<p>{html.escape(str(g.get('description', '')))}</p>"
-    f"<p><em>Boundary Evidence:</em> {html.escape(str(g.get('supporting_evidence', '')))}</p>"
+    + (f"<p><strong>Why This Matters for Students:</strong> {html.escape(str(g.get('student_explanation')))}</p>" if g.get("student_explanation") else "")
+    + f"<p><em>Boundary Evidence:</em> {html.escape(str(g.get('supporting_evidence', '')))}</p>"
+    + (f"<p><em>Source Papers:</em> {html.escape(', '.join(str(s) for s in g.get('source_papers', [])))}</p>" if g.get("source_papers") else "")
     for g in underexplored
 )
 doc_limits_html = "".join(
     f"<li><strong>{html.escape(str(l.get('theme', '')))}</strong>"
     + (f" <em>[{html.escape(str(l.get('evidence_basis')))}]</em>" if l.get("evidence_basis") else "")
-    + f": {html.escape(str(l.get('impact', '')))}</li>"
+    + f": {html.escape(str(l.get('impact', '')))}"
+    + (f"<br><em>Student Takeaway:</em> {html.escape(str(l.get('student_explanation')))}" if l.get("student_explanation") else "")
+    + "</li>"
     for l in limitations
 )
 doc_contradictions_html = "".join(
     f"<li><strong>{html.escape(str(c.get('topic', '')))}</strong>"
     + (f" <em>[{html.escape(str(c.get('comparability_check')))}]</em>" if c.get("comparability_check") else "")
-    + f": {html.escape(str(c.get('perspectives', '')))}</li>"
+    + f": {html.escape(str(c.get('perspectives', '')))}"
+    + (f"<br><em>Shared Constructs:</em> {html.escape(str(c.get('shared_constructs')))}" if c.get("shared_constructs") else "")
+    + (f"<br><em>Differing Contexts:</em> {html.escape(str(c.get('differing_contexts')))}" if c.get("differing_contexts") else "")
+    + (f"<br><em>Interpretation:</em> {html.escape(str(c.get('interpretation')))}" if c.get("interpretation") else "")
+    + "</li>"
     for c in contradictions
 ) or "<li>No direct empirical contradictions detected.</li>"
 doc_proposals_html = "".join(
@@ -949,6 +1035,7 @@ doc_proposals_html = "".join(
     + (f" ({html.escape(str(opp.get('student_scope')))})" if opp.get("student_scope") else "")
     + "</h3>"
     + (f"<p><strong>Research Question:</strong> {html.escape(str(opp.get('research_question')))}</p>" if opp.get("research_question") else "")
+    + (f"<p><strong>Research Objective:</strong> {html.escape(str(opp.get('research_objective')))}</p>" if opp.get("research_objective") else "")
     + f"<p><strong>Recommended Design:</strong> {html.escape(str(opp.get('proposed_methodology', '')))}</p>"
     + (f"<p><strong>Data Requirements:</strong> {html.escape(str(opp.get('data_requirements')))}</p>" if opp.get("data_requirements") else "")
     + (f"<p><strong>Feasibility Assessment:</strong> {html.escape(str(opp.get('feasibility_notes')))}</p>" if opp.get("feasibility_notes") else "")
