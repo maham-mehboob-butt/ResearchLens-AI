@@ -37,17 +37,35 @@ def render_sidebar() -> None:
         with c_brand:
             user_tag = "Guest" if is_guest else html.escape(user.get("name", "Researcher"))
             full_name = "Guest Researcher" if is_guest else str(user.get("name") or "Researcher")
+            role_label = "Sandbox" if is_guest else str(user.get("role") or "Researcher")
             initials = "".join(part[0].upper() for part in full_name.split()[:2]) or "GR"
-            avatar_bg = "#1E2624" if is_guest else "rgba(16, 185, 129, 0.20)"
+            avatar_bg = "#1E2624" if is_guest else "rgba(16, 185, 129, 0.22)"
             avatar_border = "#2D3D38" if is_guest else "#10B981"
             avatar_fg = "#94A3B8" if is_guest else "#10B981"
             render_html(f"""
-            <div style="display:flex; align-items:center; gap:9px;">
-                {logo_svg}
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="
+                    display:inline-flex;
+                    align-items:center;
+                    justify-content:center;
+                    width:30px;
+                    height:30px;
+                    flex-shrink:0;
+                    border-radius:999px;
+                    background:{avatar_bg};
+                    border:1.5px solid {avatar_border};
+                    color:{avatar_fg};
+                    font-family:'Plus Jakarta Sans', sans-serif;
+                    font-size:11px;
+                    font-weight:800;
+                    letter-spacing:0.02em;
+                    box-shadow:0 0 12px rgba(16, 185, 129, 0.18);">
+                    {html.escape(initials)}
+                </span>
                 <div>
                     <div style="
                         font-family:'Plus Jakarta Sans', sans-serif;
-                        font-size:15px;
+                        font-size:14.5px;
                         font-weight:800;
                         color:#F8FAFC;
                         line-height:1.1;
@@ -56,29 +74,12 @@ def render_sidebar() -> None:
                         ResearchLens <span style="color:#10B981;">AI</span>
                     </div>
                     <div style="
-                        display:flex;
-                        align-items:center;
-                        gap:5px;
                         font-family:'JetBrains Mono', monospace;
                         font-size:9.5px;
                         color:#10B981;
                         margin-top:2px;
                         white-space:nowrap;">
-                        <span style="
-                            display:inline-flex;
-                            align-items:center;
-                            justify-content:center;
-                            width:15px;
-                            height:15px;
-                            border-radius:999px;
-                            background:{avatar_bg};
-                            border:1px solid {avatar_border};
-                            color:{avatar_fg};
-                            font-size:8px;
-                            font-weight:700;">
-                            {html.escape(initials)}
-                        </span>
-                        {user_tag} ({len(papers)})
+                        {user_tag} · {html.escape(role_label)} ({len(papers)})
                     </div>
                 </div>
             </div>
