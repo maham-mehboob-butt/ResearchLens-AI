@@ -135,27 +135,12 @@ def render_sidebar() -> None:
                         st.rerun()
         else:
             with c_signout:
-                safe_email = html.escape(str(user.get("email", "")))
-                safe_role = html.escape(str(user.get("role", "Researcher")))
-                safe_joined = html.escape(str(user.get("created_at", "")))
-                with st.popover(f"{initials} · Account", use_container_width=True):
-                    render_html(f"""
-                    <div style="padding:4px 2px 10px 2px;">
-                        <div style="color:#F8FAFC; font-weight:700; font-size:14px;">{html.escape(full_name)}</div>
-                        <div style="color:#94A3B8; font-size:12px; margin-top:2px;">{safe_email}</div>
-                        <div style="margin-top:8px;">{status_badge(safe_role, "emerald")}</div>
-                        <div style="font-family:'JetBrains Mono', monospace; color:#64748B; font-size:10px; margin-top:8px;">
-                            PAPERS: {len(papers)}{f' · JOINED {safe_joined}' if safe_joined else ''}
-                        </div>
-                    </div>
-                    """)
-                    st.markdown("---")
-                    if st.button("Sign out", key="top_sign_out", type="primary", use_container_width=True):
-                        logout_user()
-                        try:
-                            st.switch_page("app.py")
-                        except Exception:
-                            st.rerun()
+                if st.button("Sign out", key="top_sign_out", type="primary", use_container_width=True):
+                    logout_user()
+                    try:
+                        st.switch_page("app.py")
+                    except Exception:
+                        st.rerun()
 
 
 def page_header(
