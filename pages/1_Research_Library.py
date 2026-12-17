@@ -24,8 +24,8 @@ from services.pdf_processor import extract_pdf_document
 
 def _clean_extracted_display_text(raw_text: str) -> str:
     """
-    Cleans common PDF extraction artifacts (such as spaced-out banner letters like
-    'R E S E A R C H A R T I C L E' or fragmented single-character lines) for clean reading.
+    Cleans common PDF extraction artifacts (spaced-out banner letters, glued section headers
+    like 'ARTICLEINFO' or 'ABSTRACT', and mid-sentence hard line wraps) for clean reading.
     """
     text = str(raw_text or "").strip()
     if not text:
@@ -36,9 +36,15 @@ def _clean_extracted_display_text(raw_text: str) -> str:
         lambda m: m.group(0).replace(" ", ""),
         text,
     )
+    # Add clean breaks around glued Elsevier/academic headers
+    text = re.sub(r"([.!?a-z])(ARTICLEINFO|ARTICLE INFO|ABSTRACT|KEYWORDS|INTRODUCTION|HIGHLIGHTS)\b", r"\1\n\n\2\n", text)
+    text = re.sub(r"\b(ARTICLEINFO|ARTICLE INFO|ABSTRACT|KEYWORDS|INTRODUCTION|HIGHLIGHTS)\s*:", r"\n\n\1:\n", text)
     # Collapse isolated pipe characters on their own lines into clean separators
     text = re.sub(r"\n\s*\|\s*\n", " · ", text)
-    # Normalize excessive blank lines
+    # Rejoin single hard line breaks inside sentences while preserving real paragraph breaks
+    text = re.sub(r"(?<![.!?:])\n(?!\n|[*•\-–—]|\d+\.|[A-Z]{4,})", " ", text)
+    # Normalize spaces and excessive blank lines
+    text = re.sub(r"[ \t]{2,}", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
@@ -379,15 +385,15 @@ else:
                         <div style="
                             background:#0A0E0D;
                             border:1px solid #1E2624;
-                            border-left:2px solid #10B981;
+                            border-left:3px solid #10B981;
                             border-radius:10px;
-                            padding:16px 18px;
-                            max-height:280px;
+                            padding:20px 22px;
+                            max-height:320px;
                             overflow-y:auto;
                             color:#CBD5E1;
                             font-family:'Plus Jakarta Sans', sans-serif;
-                            font-size:13.2px;
-                            line-height:1.7;
+                            font-size:13.5px;
+                            line-height:1.78;
                             white-space:pre-wrap;
-                            margin-top:6px;">{html.escape(cleaned_page_text)}</div>
+                            margin-top:8px;">{html.escape(cleaned_page_text)}</div>
                         """)
