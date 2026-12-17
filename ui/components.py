@@ -36,8 +36,13 @@ def render_sidebar() -> None:
 
         with c_brand:
             user_tag = "Guest" if is_guest else html.escape(user.get("name", "Researcher"))
+            full_name = str(user.get("name") or "Guest Researcher")
+            initials = "".join(part[0].upper() for part in full_name.split()[:2]) or "GR"
+            avatar_bg = "#1E2624" if is_guest else "rgba(16, 185, 129, 0.20)"
+            avatar_border = "#2D3D38" if is_guest else "#10B981"
+            avatar_fg = "#94A3B8" if is_guest else "#10B981"
             render_html(f"""
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; gap:9px;">
                 {logo_svg}
                 <div>
                     <div style="
@@ -51,11 +56,29 @@ def render_sidebar() -> None:
                         ResearchLens <span style="color:#10B981;">AI</span>
                     </div>
                     <div style="
+                        display:flex;
+                        align-items:center;
+                        gap:5px;
                         font-family:'JetBrains Mono', monospace;
                         font-size:9.5px;
                         color:#10B981;
+                        margin-top:2px;
                         white-space:nowrap;">
-                        ● {user_tag} ({len(papers)})
+                        <span style="
+                            display:inline-flex;
+                            align-items:center;
+                            justify-content:center;
+                            width:15px;
+                            height:15px;
+                            border-radius:999px;
+                            background:{avatar_bg};
+                            border:1px solid {avatar_border};
+                            color:{avatar_fg};
+                            font-size:8px;
+                            font-weight:700;">
+                            {html.escape(initials)}
+                        </span>
+                        {user_tag} ({len(papers)})
                     </div>
                 </div>
             </div>
@@ -112,27 +135,42 @@ def render_sidebar() -> None:
                         st.rerun()
         else:
             with c_signout:
-                if st.button("Sign out", key="top_sign_out", type="primary", use_container_width=True):
-                    logout_user()
-                    try:
-                        st.switch_page("app.py")
-                    except Exception:
-                        st.rerun()
+                safe_email = html.escape(str(user.get("email", "")))
+                safe_role = html.escape(str(user.get("role", "Researcher")))
+                safe_joined = html.escape(str(user.get("created_at", "")))
+                with st.popover(f"{initials} · Account", use_container_width=True):
+                    render_html(f"""
+                    <div style="padding:4px 2px 10px 2px;">
+                        <div style="color:#F8FAFC; font-weight:700; font-size:14px;">{html.escape(full_name)}</div>
+                        <div style="color:#94A3B8; font-size:12px; margin-top:2px;">{safe_email}</div>
+                        <div style="margin-top:8px;">{status_badge(safe_role, "emerald")}</div>
+                        <div style="font-family:'JetBrains Mono', monospace; color:#64748B; font-size:10px; margin-top:8px;">
+                            PAPERS: {len(papers)}{f' · JOINED {safe_joined}' if safe_joined else ''}
+                        </div>
+                    </div>
+                    """)
+                    st.markdown("---")
+                    if st.button("Sign out", key="top_sign_out", type="primary", use_container_width=True):
+                        logout_user()
+                        try:
+                            st.switch_page("app.py")
+                        except Exception:
+                            st.rerun()
 
 
 def page_header(
     eyebrow: str,
     title: str,
     description: str,
-    banner_variant: str | None = None,
+    banner_variant: str = "overview",
 ) -> None:
-    """Renders a bold, responsive LaunchVault-style page header."""
-    safe_eyebrow = html.escape(eyebrow.upper())
+    """Renders a clean editorial module header with responsive display typography."""
+    safe_eyebrow = html.escape(eyebrow)
     safe_title = html.escape(title)
     safe_desc = html.escape(description)
 
     render_html(f"""
-    <div style="padding: 14px 0 18px 0;">
+    <div style="padding: 22px 4px 12px 4px; margin-bottom: 10px;">
         <div style="
             font-family:'JetBrains Mono', monospace;
             color:#10B981;
