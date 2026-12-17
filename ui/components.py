@@ -36,7 +36,7 @@ def render_sidebar() -> None:
 
         with c_brand:
             user_tag = "Guest" if is_guest else html.escape(user.get("name", "Researcher"))
-            full_name = str(user.get("name") or "Guest Researcher")
+            full_name = "Guest Researcher" if is_guest else str(user.get("name") or "Researcher")
             initials = "".join(part[0].upper() for part in full_name.split()[:2]) or "GR"
             avatar_bg = "#1E2624" if is_guest else "rgba(16, 185, 129, 0.20)"
             avatar_border = "#2D3D38" if is_guest else "#10B981"
